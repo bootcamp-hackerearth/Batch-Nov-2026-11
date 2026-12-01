@@ -1,0 +1,4 @@
+Customer retention analytics helps retail teams identify churn risk early.
+Early retention journeys use targeted offers, email reminders, and loyalty rewards.
+Retention lift is measured by comparing treatment cohorts against control cohorts.
+Clean data and clean Python code keep the retention pipeline reliable.
