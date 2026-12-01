@@ -7,4 +7,5 @@
 - **`dict` (Key-Value Mapping):** Provides O(1) lookups by key (e.g., mapping `customer_id -> profile`), with safe access via `.get()`.
 
 ## 2. Practical Application in RET-CP-05
-- `churn/data/customer_registry.py` uses **lists** for raw customer records, **tuples** for immutable `(campaign_id, customer_id)` enrollment keys and risk-tier ranges, **sets** to deduplicate customer cohorts and compute eligible targets (`high_risk_ids - enrolled_ids`), and **dicts** for fast customer lookup and segment counts.
+- `churn/models/model_registry.py` models `model_registry` (`ModelRegistry` dataclass) and implements **F-04 Time-split training** (`time_split_snapshots`), returning a `(train, val, test)` tuple split strictly by `snapshot_date` so future snapshots never leak into training.
+- `churn/data/customer_registry.py` uses **lists**, **tuples**, **sets**, and **dicts** to index customers and compute eligible retention targets.
