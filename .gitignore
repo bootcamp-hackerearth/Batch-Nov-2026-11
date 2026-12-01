@@ -8,6 +8,10 @@ venv/
 
 #Enviornment variables 
 .env
+.env.local
 
 #log files
 *.log
+
+# Test cache
+.pytest_cache/
