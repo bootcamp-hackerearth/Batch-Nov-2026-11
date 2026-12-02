@@ -25,8 +25,8 @@ def compute_churn_label(
             had_future_purchase = True
 
     if had_prior_purchase and not had_future_purchase:
-        return 1
-    return 0
+        return "Churned"
+    return "Not Churned"
 
 
 if __name__ == "__main__":
