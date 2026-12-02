@@ -14,7 +14,7 @@ ACTIVE_DAYS: int = int(os.getenv("ACTIVE_DAYS", "365"))
 SCORE_THRESHOLD: float = float(os.getenv("SCORE_THRESHOLD", "0.60"))
 CONTROL_PCT: float = float(os.getenv("CONTROL_PCT", "0.20"))
 GUARDRAIL_PCT: float = float(os.getenv("GUARDRAIL_PCT", "0.08"))
-PROMOTION_LIFT: float = float(os.getenv("PROMOTION_LIFT", "0.10"))
+PROMOTION_LIFT: float = float(os.getenv("PROMOTION_LIFT", "1.10"))
 RANDOM_SEED: int = int(os.getenv("RANDOM_SEED", "42"))
 
 API_KEY: str = os.getenv("RETENTION_API_KEY", "")
