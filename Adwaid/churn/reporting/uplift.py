@@ -35,3 +35,20 @@ def compute_uplift(retained_treatment: int, n_treatment: int, retained_control: 
         ci_low=ci_low,
         ci_high=ci_high,
     )
+    
+class UpliftSummary(UpliftResult):
+    def __init__(self, result: UpliftResult, sample_size: int) -> None:
+        super().__init__(
+            treatment_rate=result.treatment_rate,
+            control_rate=result.control_rate,
+            uplift=result.uplift,
+            ci_low=result.ci_low,
+            ci_high=result.ci_high,
+        )
+        self.sample_size = sample_size
+
+    def __repr__(self) -> str:
+        return (
+            f"UpliftSummary(uplift={self.uplift:.4f}, "
+            f"ci=[{self.ci_low:.4f}, {self.ci_high:.4f}], n={self.sample_size})"
+        )

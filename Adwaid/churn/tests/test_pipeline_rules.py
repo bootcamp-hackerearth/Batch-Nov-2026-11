@@ -101,3 +101,26 @@ def test_f09_r06_guardrail():
     assert evs == 6800.0
     assert check_guardrail(500.0, evs)["passed"] is True
     assert check_guardrail(600.0, evs)["passed"] is False
+
+def test_rubric_extensions():
+    from Adwaid.churn.exception import ChurnPipelineError, LeakageError, PipelineConfigError
+    from Adwaid.churn.reporting.uplift import UpliftResult, UpliftSummary, compute_uplift
+    from Adwaid.churn.utils import iter_batches, log_step
+
+    assert issubclass(LeakageError, ChurnPipelineError)
+    assert issubclass(PipelineConfigError, ChurnPipelineError)
+
+    batches = list(iter_batches([1, 2, 3, 4, 5], 2))
+    assert batches == [[1, 2], [3, 4], [5]]
+
+    @log_step
+    def add_two(x: int) -> int:
+        return x + 2
+
+    assert add_two(3) == 5
+
+    base = compute_uplift(65, 100, 50, 100)
+    assert isinstance(base, UpliftResult)
+    summary = UpliftSummary(base, 200)
+    assert summary.sample_size == 200
+    assert "UpliftSummary(" in repr(summary)
