@@ -1,45 +1,82 @@
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date
 
 
-def compute_customer_features(
+@dataclass
+class SnapshotFeature:
+    customer_id: str
+    snapshot_date: str
+    recency_days: int
+    frequency_365d: int
+    monetary_365d: float
+    avg_basket_365d: float
+    days_between_last_two_purchases: int | None = None
+    share_discount_orders_90d: float = 0.0
+    categories_bought_365d: int = 0
+    email_open_rate_90d: float = 0.0
+    app_sessions_30d: int = 0
+    loyalty_points_balance: int = 0
+    label_churn: bool | None = None
+
+    def __repr__(self) -> str:
+        return (
+            f"SnapshotFeature(customer_id={self.customer_id!r}, "
+            f"snapshot_date={self.snapshot_date!r}, label_churn={self.label_churn!r})"
+        )
+
+
+def _to_date(value) -> date:
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value))
+
+
+def filter_without_leakage(records: list[dict], snapshot_date: str, date_key: str = "order_date") -> list[dict]:
+    snap = _to_date(snapshot_date)
+    return [row for row in records if _to_date(row[date_key]) <= snap]
+
+
+def build_snapshot_feature(
+    customer_id: str,
     snapshot_date: str,
-    purchases: list[dict],
-    lookback_days: int = 365,
-) -> dict[str, float | int]:
-    snap_dt = datetime.strptime(snapshot_date, "%Y-%m-%d")
-    valid = []
+    transactions: list[dict],
+    label_churn: bool | None = None,
+) -> SnapshotFeature:
+    snap = _to_date(snapshot_date)
+    safe_txns = filter_without_leakage(transactions, snapshot_date)
 
-    for p in purchases:
-        p_dt = datetime.strptime(p["date"], "%Y-%m-%d")
-        days_ago = (snap_dt - p_dt).days
-        if 0 <= days_ago <= lookback_days:
-            valid.append((days_ago, float(p["amount"])))
+    dates_sorted = sorted(_to_date(t["order_date"]) for t in safe_txns)
+    if dates_sorted:
+        recency_days = max(0, (snap - dates_sorted[-1]).days)
+    else:
+        recency_days = 999
 
-    if not valid:
-        return {
-            "recency_days": lookback_days,
-            "frequency_365d": 0,
-            "monetary_365d": 0.0,
-            "avg_basket_365d": 0.0,
-        }
+    win_365 = [t for t in safe_txns if (snap - _to_date(t["order_date"])).days <= 365]
+    frequency_365d = len(win_365)
+    monetary_365d = round(sum(float(t.get("amount", 0.0)) for t in win_365), 2)
+    avg_basket_365d = round(monetary_365d / frequency_365d, 2) if frequency_365d > 0 else 0.0
 
-    recency_days = min(d for d, _ in valid)
-    frequency_365d = len(valid)
-    monetary_365d = sum(amt for _, amt in valid)
-    avg_basket_365d = monetary_365d / frequency_365d
+    if len(dates_sorted) >= 2:
+        gap = (dates_sorted[-1] - dates_sorted[-2]).days
+    else:
+        gap = None
 
-    return {
-        "recency_days": recency_days,
-        "frequency_365d": frequency_365d,
-        "monetary_365d": monetary_365d,
-        "avg_basket_365d": avg_basket_365d,
-    }
+    win_90 = [t for t in safe_txns if 0 <= (snap - _to_date(t["order_date"])).days <= 90]
+    discount_90 = sum(1 for t in win_90 if bool(t.get("is_discount", False)))
+    share_discount_90d = round(discount_90 / len(win_90), 4) if win_90 else 0.0
 
+    categories = {t.get("category") for t in win_365 if t.get("category")}
+    categories_bought_365d = len(categories)
 
-if __name__ == "__main__":
-    sample = [
-        {"date": "2026-09-10", "amount": 500.0},
-        {"date": "2026-10-15", "amount": 1500.0},
-        {"date": "2026-11-20", "amount": 9999.0},
-    ]
-    print(compute_customer_features("2026-11-01", sample))
+    return SnapshotFeature(
+        customer_id=customer_id,
+        snapshot_date=snap.isoformat(),
+        recency_days=recency_days,
+        frequency_365d=frequency_365d,
+        monetary_365d=monetary_365d,
+        avg_basket_365d=avg_basket_365d,
+        days_between_last_two_purchases=gap,
+        share_discount_orders_90d=share_discount_90d,
+        categories_bought_365d=categories_bought_365d,
+        label_churn=label_churn,
+    )
