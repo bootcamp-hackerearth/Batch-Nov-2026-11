@@ -1,39 +1,37 @@
-class UpliftReport:
-    def __init__(
-        self,
-        treatment_retained: int,
-        treatment_total: int,
-        control_retained: int,
-        control_total: int,
-    ) -> None:
-        if treatment_total <= 0 or control_total <= 0:
-            raise ValueError("treatment_total and control_total must be greater than 0")
-        self.treatment_rate = treatment_retained / treatment_total
-        self.control_rate = control_retained / control_total
-        self.uplift = self.treatment_rate - self.control_rate
+from dataclasses import dataclass
+import math
+
+
+@dataclass(frozen=True)
+class UpliftResult:
+    treatment_rate: float
+    control_rate: float
+    uplift: float
+    ci_low: float
+    ci_high: float
 
     def __str__(self) -> str:
-        return (
-            f"Treatment: {self.treatment_rate:.2%} | "
-            f"Control: {self.control_rate:.2%} | "
-            f"Uplift: {self.uplift:+.2%}"
-        )
+        sign = "+" if self.uplift >= 0 else ""
+        return f"Uplift: {sign}{self.uplift * 100:.2f}%"
 
 
-def compute_uplift(
-    treatment_retained: int,
-    treatment_total: int,
-    control_retained: int,
-    control_total: int,
-) -> UpliftReport:
-    return UpliftReport(
-        treatment_retained=treatment_retained,
-        treatment_total=treatment_total,
-        control_retained=control_retained,
-        control_total=control_total,
+def compute_uplift(retained_treatment: int, n_treatment: int, retained_control: int, n_control: int) -> UpliftResult:
+    if n_treatment <= 0 or n_control <= 0:
+        raise ValueError("n_treatment and n_control must be positive")
+
+    p_t = retained_treatment / n_treatment # Treatment group retention rate
+    p_c = retained_control / n_control # Control group retention rate
+    uplift = p_t - p_c
+
+    pooled_p = (retained_treatment + retained_control) / (n_treatment + n_control)
+    se = math.sqrt(pooled_p * (1.0 - pooled_p) * ((1.0 / n_treatment) + (1.0 / n_control)))
+    ci_low = uplift - (1.96 * se)
+    ci_high = uplift + (1.96 * se)
+
+    return UpliftResult(
+        treatment_rate=p_t,
+        control_rate=p_c,
+        uplift=uplift,
+        ci_low=ci_low,
+        ci_high=ci_high,
     )
-
-
-if __name__ == "__main__":
-    report = compute_uplift(65, 100, 50, 100)
-    print(report)
