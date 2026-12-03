@@ -1,38 +1,28 @@
-from datetime import datetime
+from datetime import date
+from Adwaid.churn.config import ACTIVE_DAYS, CHURN_DAYS
 
 
-def _parse_date(date_str: str) -> datetime:
-    return datetime.strptime(date_str.strip()[:10], "%Y-%m-%d")
+def _to_date(value) -> date:
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value))
 
 
-def compute_churn_label(
-    snapshot_date: str,
-    purchase_dates: list[str],
-    lookback_days: int = 365,
-    churn_window_days: int = 90,
-) -> str:
-    # R-01: Churned if there is at least one prior purchase and no purchase in the 90 days after snapshot
-    if lookback_days <= 0 or churn_window_days <= 0:
-        raise ValueError("lookback_days and churn_window_days must be positive")
+def compute_churn_label(snapshot_date, purchase_dates) -> str:
+    snap = _to_date(snapshot_date)
+    active_start = date.fromordinal(snap.toordinal() - ACTIVE_DAYS)
+    churn_end = date.fromordinal(snap.toordinal() + CHURN_DAYS)
 
-    d = _parse_date(snapshot_date)
-    had_prior_purchase = False
-    had_future_purchase = False
+    has_prior_purchase = False
+    has_post_purchase = False
 
     for raw_dt in purchase_dates:
-        p_dt = _parse_date(raw_dt)
-        delta_days = (p_dt - d).days
+        dt = _to_date(raw_dt)
+        if active_start <= dt <= snap:
+            has_prior_purchase = True
+        if snap < dt <= churn_end:
+            has_post_purchase = True
 
-        if -lookback_days <= delta_days <= 0:
-            had_prior_purchase = True
-        if 0 < delta_days <= churn_window_days:
-            had_future_purchase = True
-
-    if had_prior_purchase and not had_future_purchase:
+    if has_prior_purchase and not has_post_purchase:
         return "churned"
     return "retained"
-
-
-if __name__ == "__main__":
-    sample_purchases = ["2026-04-10", "2026-09-01"]
-    print("Label:", compute_churn_label("2026-10-01", sample_purchases)) #R-01
