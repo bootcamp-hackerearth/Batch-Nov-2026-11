@@ -1,9 +1,11 @@
 import pytest
 
 from Adwaid.churn.features.label import compute_churn_label
+from Adwaid.churn.features.features import SnapshotFeature, build_snapshot_feature, filter_without_leakage
 from Adwaid.churn.models.baseline import predict_baseline_churn
+from Adwaid.churn.models.registry import ModelRegistry, is_eligible_for_promotion, register_model
 from Adwaid.churn.journeys.eligibility import check_eligibility
-from Adwaid.churn.journeys.assign import assign_group
+from Adwaid.churn.journeys.assign import JourneyAssignment, assign_group, summarize_groups
 from Adwaid.churn.reporting.uplift import compute_uplift
 from Adwaid.churn.reporting.guardrail import compute_expected_value_saved, check_guardrail
 
@@ -14,12 +16,40 @@ def test_f01_r01_churn_label():
     assert compute_churn_label("2026-10-01", []) == "retained"
 
 
+def test_f02_r02_features_and_no_leakage():
+    txns = [
+        {"order_date": "2026-08-01", "amount": 1000.0, "is_discount": False, "category": "Grocery"},
+        {"order_date": "2026-09-15", "amount": 2000.0, "is_discount": True, "category": "Home"},
+        {"order_date": "2026-10-05", "amount": 5000.0, "is_discount": True, "category": "Electronics"},
+    ]
+    safe = filter_without_leakage(txns, "2026-10-01")
+    assert len(safe) == 2
+
+    feat = build_snapshot_feature("C001", "2026-10-01", txns, label_churn=False)
+    assert isinstance(feat, SnapshotFeature)
+    assert feat.frequency_365d == 2
+    assert feat.monetary_365d == 3000.0
+    assert feat.recency_days == 16
+
+
 def test_f03_baseline_churn():
     p1 = predict_baseline_churn(90, 2)
     p2 = predict_baseline_churn(180, 1)
     assert isinstance(p1, (int, float)) and 0.0 <= p1 <= 1.0
     assert isinstance(p2, (int, float)) and 0.0 <= p2 <= 1.0
     assert p2 >= p1
+
+
+def test_r03_model_registry_promotion():
+    reg = []
+    good_model = ModelRegistry("v1.0", "2026-10-01T00:00:00Z", 0.85, 0.31, ["recency_days"], "models/v1.pkl")
+    weak_model = ModelRegistry("v0.9", "2026-09-20T00:00:00Z", 0.75, 0.29, ["recency_days"], "models/v09.pkl")
+
+    assert is_eligible_for_promotion(good_model, 0.28) is True
+    assert is_eligible_for_promotion(weak_model, 0.28) is False
+    assert register_model(reg, good_model, baseline_precision=0.28) is True
+    assert register_model(reg, weak_model, baseline_precision=0.28) is False
+    assert len(reg) == 1
 
 
 def test_f06_r04_r07_eligibility():
@@ -46,6 +76,12 @@ def test_f07_r05_r07_assign_group():
     for r in res:
         if r["group"] == "control":
             assert r["offer_code"] is None
+
+    summary = summarize_groups(res)
+    assert summary["total"] == 2
+
+    assignment = JourneyAssignment("CMP-01", "C001", "control", "DISCOUNT_OFFER", "2026-10-02")
+    assert assignment.offer_code is None
 
     with pytest.raises(ValueError):
         assign_group(custs, control_pct=0.05)
