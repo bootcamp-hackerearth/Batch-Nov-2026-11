@@ -1,51 +1,47 @@
 
-from pathlib import Path
 from datetime import date
 
 import pandas as pd
 
-from journeys.journey_assignment import assign_journeys
-
-
-BASE_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = BASE_DIR / "data"
-
-scores = pd.read_csv(
-    BASE_DIR / "scoring" / "weekly_customer_scores.csv"
+from churn_prediction_retention_workflow.journeys.uplift_analysis import (
+    measure_90_day_retention,
 )
 
-customers = pd.read_csv(
-    DATA_DIR / "customers.csv"
-)
 
-assignments = assign_journeys(
-    scores=scores,
-    customers=customers,
-    campaign_id="CAMPAIGN_001",
-    entered_at=date(2025, 10, 1),
-)
+def test_retention_measurement():
+    assignments = pd.DataFrame({
+        "campaign_id": ["CAMP01", "CAMP01", "CAMP01"],
+        "customer_id": ["CUST001", "CUST002", "CUST003"],
+        "group": ["treatment", "control", "treatment"],
+        "entered_at": [date(2025, 1, 1)] * 3,
+    })
 
-print("\n--- JOURNEY ASSIGNMENT RESULTS ---")
-print("Total scored customers:", len(scores))
-print("Eligible journey customers:", len(assignments))
+    transactions = pd.DataFrame({
+        "customer_id": ["CUST001", "CUST003"],
+        "transaction_date": ["2025-01-20", "2025-04-10"],
+    })
 
-if not assignments.empty:
-    print("\nGroup distribution:")
-    print(assignments["group"].value_counts().to_string())
-
-    print("\nOffer distribution:")
-    print(assignments["offer_code"].value_counts(dropna=False).to_string())
-
-    print("\nControl group receiving offers:")
-    print(
-        assignments.loc[
-            assignments["group"] == "control",
-            "offer_code",
-        ].notna().sum()
+    result = measure_90_day_retention(
+        assignments,
+        transactions,
+        data_through="2025-04-01",
     )
 
-    print("\nSample assignments:")
-    print(assignments.head(10).to_string(index=False))
-else:
-    print("\nNo customers currently meet all journey eligibility rules.")
-    print("This is a valid result, not an error.")
+    expected = {
+        "CUST001": True,
+        "CUST002": False,
+        "CUST003": False,
+    }
+
+    actual = dict(
+        zip(result["customer_id"], result["retained_90d"])
+    )
+
+    assert actual == expected
+
+    print("90-day retention measurement: PASSED")
+    print(result[["customer_id", "retained_90d"]])
+
+
+if __name__ == "__main__":
+    test_retention_measurement()

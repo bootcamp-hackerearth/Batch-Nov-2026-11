@@ -6,6 +6,7 @@ import pandas as pd
 from churn_prediction_retention_workflow.journeys.uplift_analysis import (
     measure_90_day_retention,
     calculate_uplift,
+    validate_t07,
 )
 
 
@@ -40,8 +41,6 @@ def test_retention_measurement():
 
     assert actual == expected
 
-    print("90-day retention measurement: PASSED")
-
 
 def test_incomplete_observation_window():
     assignments = pd.DataFrame({
@@ -64,7 +63,6 @@ def test_incomplete_observation_window():
         )
     except ValueError as error:
         assert "complete 90-day observation period" in str(error)
-        print("Incomplete observation window test: PASSED")
     else:
         raise AssertionError(
             "Expected an error for an incomplete observation window."
@@ -81,16 +79,21 @@ def test_missing_retention_outcomes():
         calculate_uplift(sample)
     except ValueError as error:
         assert "Retention outcomes are incomplete" in str(error)
-        print("Missing retention outcome test: PASSED")
     else:
         raise AssertionError(
             "Expected an error for missing retention outcomes."
         )
 
 
+def test_t07_uplift_calculation():
+    """Verify the TDD treatment-control uplift example."""
+    validate_t07()
+
+
 if __name__ == "__main__":
     test_retention_measurement()
     test_incomplete_observation_window()
     test_missing_retention_outcomes()
+    test_t07_uplift_calculation()
 
-    print("\nAll Day 12 retention tests completed successfully!")
+    print("\nAll uplift analysis tests completed successfully!")

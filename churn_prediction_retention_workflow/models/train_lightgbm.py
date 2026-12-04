@@ -9,11 +9,12 @@ from decimal import Decimal
 import joblib
 import lightgbm as lgb
 import pandas as pd
+
 from sklearn.metrics import (
     roc_auc_score,
     average_precision_score,
     precision_score,
-    recall_score
+    recall_score,
 )
 
 # =========================================
@@ -26,6 +27,7 @@ sys.path.insert(0, str(PROJECT_DIR))
 from models.train import time_split_data
 from models.baseline import predict_baseline_churn
 from models.model_registry import ModelRegistry
+from models.promotion import evaluate_promotion
 
 DATA_DIR = PROJECT_DIR / "data"
 MODELS_DIR = PROJECT_DIR / "models"
@@ -54,7 +56,7 @@ FEATURE_COLUMNS = [
     "categories_bought_365d",
     "email_open_rate_90d",
     "app_sessions_30d",
-    "loyalty_points_balance"
+    "loyalty_points_balance",
 ]
 
 TARGET_COLUMN = "label_churn"
@@ -67,11 +69,11 @@ TARGET_COLUMN = "label_churn"
 def calculate_top_decile_precision(
     y_true,
     scores,
-    secondary_sort=None
+    secondary_sort=None,
 ):
     results = pd.DataFrame({
         "actual": list(y_true),
-        "score": list(scores)
+        "score": list(scores),
     })
 
     if secondary_sort is not None:
@@ -80,13 +82,13 @@ def calculate_top_decile_precision(
         results = results.sort_values(
             ["score", "secondary_sort"],
             ascending=[False, False],
-            kind="mergesort"
+            kind="mergesort",
         )
     else:
         results = results.sort_values(
             "score",
             ascending=False,
-            kind="mergesort"
+            kind="mergesort",
         )
 
     top_count = ceil(len(results) * 0.10)
@@ -102,7 +104,7 @@ def calculate_top_decile_precision(
 def save_json(data, file_path):
     file_path.parent.mkdir(
         parents=True,
-        exist_ok=True
+        exist_ok=True,
     )
 
     with open(file_path, "w", encoding="utf-8") as file:
@@ -110,7 +112,7 @@ def save_json(data, file_path):
             data,
             file,
             indent=4,
-            default=str
+            default=str,
         )
 
 
@@ -139,13 +141,11 @@ def main():
     print("Dataset shape:", data.shape)
 
     required_columns = (
-        FEATURE_COLUMNS +
-        [TARGET_COLUMN, "snapshot_date", "customer_id"]
+        FEATURE_COLUMNS
+        + [TARGET_COLUMN, "snapshot_date", "customer_id"]
     )
 
-    missing_columns = (
-        set(required_columns) - set(data.columns)
-    )
+    missing_columns = set(required_columns) - set(data.columns)
 
     if missing_columns:
         raise ValueError(
@@ -155,7 +155,9 @@ def main():
     if data[TARGET_COLUMN].isna().any():
         raise ValueError("Target contains missing values.")
 
-    if not set(data[TARGET_COLUMN].unique()).issubset({0, 1, False, True}):
+    if not set(data[TARGET_COLUMN].unique()).issubset(
+        {0, 1, False, True}
+    ):
         raise ValueError("Target must contain only binary labels.")
 
     if data[FEATURE_COLUMNS].isna().all().any():
@@ -173,7 +175,7 @@ def main():
         data,
         train_end=TRAIN_END,
         valid_months=VALID_MONTHS,
-        test_months=TEST_MONTHS
+        test_months=TEST_MONTHS,
     )
 
     if train.empty or valid.empty or test.empty:
@@ -187,21 +189,21 @@ def main():
         "Training period:",
         train["snapshot_date"].min().date(),
         "to",
-        train["snapshot_date"].max().date()
+        train["snapshot_date"].max().date(),
     )
 
     print(
         "Validation period:",
         valid["snapshot_date"].min().date(),
         "to",
-        valid["snapshot_date"].max().date()
+        valid["snapshot_date"].max().date(),
     )
 
     print(
         "Testing period:",
         test["snapshot_date"].min().date(),
         "to",
-        test["snapshot_date"].max().date()
+        test["snapshot_date"].max().date(),
     )
 
     # -------------------------------------
@@ -248,7 +250,7 @@ def main():
         scale_pos_weight=weight_pos,
         random_state=RANDOM_SEED,
         n_jobs=-1,
-        verbosity=-1
+        verbosity=-1,
     )
 
     model.fit(
@@ -260,10 +262,10 @@ def main():
         callbacks=[
             lgb.early_stopping(
                 stopping_rounds=15,
-                verbose=True
+                verbose=True,
             ),
-            lgb.log_evaluation(10)
-        ]
+            lgb.log_evaluation(10),
+        ],
     )
 
     best_iteration = model.best_iteration_
@@ -286,53 +288,49 @@ def main():
 
     auc_test = roc_auc_score(
         y_test,
-        model_probabilities
+        model_probabilities,
     )
 
     average_precision = average_precision_score(
         y_test,
-        model_probabilities
+        model_probabilities,
     )
 
-    model_top_decile_precision = (
-        calculate_top_decile_precision(
-            y_test,
-            model_probabilities
-        )
+    model_top_decile_precision = calculate_top_decile_precision(
+        y_test,
+        model_probabilities,
     )
 
     classification_precision = precision_score(
         y_test,
         model_predictions,
-        zero_division=0
+        zero_division=0,
     )
 
     classification_recall = recall_score(
         y_test,
         model_predictions,
-        zero_division=0
+        zero_division=0,
     )
 
     print("Test AUC:", round(auc_test, 4))
     print("Average precision:", round(average_precision, 4))
-    print(
-        "Model top-decile precision:",
-        round(model_top_decile_precision, 4)
-    )
 
     print(
-        "Classification threshold:",
-        CLASSIFICATION_THRESHOLD
+        "Model top-decile precision:",
+        round(model_top_decile_precision, 4),
     )
+
+    print("Classification threshold:", CLASSIFICATION_THRESHOLD)
 
     print(
         "Classification precision:",
-        round(classification_precision, 4)
+        round(classification_precision, 4),
     )
 
     print(
         "Classification recall:",
-        round(classification_recall, 4)
+        round(classification_recall, 4),
     )
 
     # -------------------------------------
@@ -349,65 +347,57 @@ def main():
     )
 
     baseline_secondary_sort = (
-        test["recency_days"] /
-        (test["frequency_365d"] + 1)
+        test["recency_days"]
+        / (test["frequency_365d"] + 1)
     )
 
-    baseline_top_decile_precision = (
-        calculate_top_decile_precision(
-            y_test,
-            baseline_scores,
-            secondary_sort=baseline_secondary_sort
-        )
+    baseline_top_decile_precision = calculate_top_decile_precision(
+        y_test,
+        baseline_scores,
+        secondary_sort=baseline_secondary_sort,
     )
 
     print(
         "Baseline top-decile precision:",
-        round(baseline_top_decile_precision, 4)
+        round(baseline_top_decile_precision, 4),
     )
 
     # -------------------------------------
-    # PROMOTION DECISION
+    # MODEL PROMOTION DECISION
     # -------------------------------------
 
     print("\n7. Applying model promotion rule...")
 
-    required_precision = (
-        baseline_top_decile_precision *
-        PROMOTION_LIFT
+    promotion_result = evaluate_promotion(
+        model_precision=model_top_decile_precision,
+        baseline_precision=baseline_top_decile_precision,
+        required_lift=PROMOTION_LIFT,
     )
 
-    promotion_lift = (
-        model_top_decile_precision /
-        baseline_top_decile_precision
-        if baseline_top_decile_precision > 0
-        else None
-    )
-
-    promoted = (
-        model_top_decile_precision >= required_precision
-    )
+    required_precision = promotion_result["required_precision"]
+    promotion_lift = promotion_result["promotion_lift"]
+    promoted = promotion_result["promoted"]
 
     print(
         "Required model precision:",
-        round(required_precision, 4)
+        round(required_precision, 4),
     )
 
     print(
         "Actual model precision:",
-        round(model_top_decile_precision, 4)
+        round(model_top_decile_precision, 4),
     )
 
     print(
         "Precision lift:",
         round(promotion_lift, 4)
         if promotion_lift is not None
-        else "Undefined"
+        else "Undefined",
     )
 
     print(
         "Promotion decision:",
-        "ACCEPTED" if promoted else "REJECTED"
+        "ACCEPTED" if promoted else "REJECTED",
     )
 
     # -------------------------------------
@@ -418,7 +408,7 @@ def main():
 
     MODELS_DIR.mkdir(
         parents=True,
-        exist_ok=True
+        exist_ok=True,
     )
 
     joblib.dump(model, MODEL_PATH)
@@ -450,9 +440,9 @@ def main():
                 if promotion_lift is not None
                 else None
             ),
-            "promoted": bool(promoted)
+            "promoted": bool(promoted),
         },
-        file_path=str(MODEL_PATH)
+        file_path=str(MODEL_PATH),
     )
 
     registry_data = {
@@ -463,7 +453,7 @@ def main():
             registry.precision_top_decile
         ),
         "features": registry.features,
-        "file_path": registry.file_path
+        "file_path": registry.file_path,
     }
 
     save_json(registry_data, REGISTRY_PATH)
@@ -508,7 +498,7 @@ def main():
         ),
         "promoted": bool(promoted),
         "best_iteration": best_iteration,
-        "feature_columns": FEATURE_COLUMNS
+        "feature_columns": FEATURE_COLUMNS,
     }
 
     save_json(metrics, METRICS_PATH)
@@ -526,3 +516,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
