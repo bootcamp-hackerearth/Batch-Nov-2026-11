@@ -21,3 +21,28 @@ def test_zero_group_size():
 def test_invalid_retained_count():
     with pytest.raises(ValueError):
         calculate_uplift(110, 100, 40, 100)
+
+
+
+def test_uplift_when_both_groups_have_no_retained_customers():
+    result = calculate_uplift(
+        retained_treatment=0,
+        n_t=100,
+        retained_control=0,
+        n_c=100
+    )
+
+    assert result["treatment_rate"] == 0
+    assert result["control_rate"] == 0
+    assert result["uplift"] == 0
+    assert result["ci_low"] == 0
+    assert result["ci_high"] == 0
+
+def test_invalid_retained_control_count():
+    with pytest.raises(ValueError):
+        calculate_uplift(
+            retained_treatment=50,
+            n_t=100,
+            retained_control=110,
+            n_c=100
+        )

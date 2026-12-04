@@ -2,7 +2,7 @@
 from churn.journeys.eligibility import is_eligible_for_journey
 from churn.journeys.assignment import assign_control_group
 from churn.journeys.eligibility import has_marketing_consent
-
+import pytest
 # F-06: Journey Eligibility
 
 def test_gold_customer_with_high_churn_probability_is_eligible():
@@ -244,3 +244,37 @@ def test_assignment_stores_campaign_details():
     assert assignment.customer_id == "C001"
     assert assignment.entered_at == "2026-12-03"
     assert assignment.retained_90d is None
+
+
+
+def test_treatment_customer_without_offer_code():
+    customers = [
+        {"customer_id": f"C{i}"}
+        for i in range(1, 11)
+    ]
+
+    assignments = assign_control_group(
+        customers,
+        campaign_id="CAMP-02",
+        entered_at="2026-12-04",
+        control_pct=10,
+        seed=42
+    )
+
+    treatment_assignments = [
+        a for a in assignments if a.group == "treatment"
+    ]
+
+    assert len(treatment_assignments) == 9
+    assert all(a.offer_code is None for a in treatment_assignments)
+
+
+@pytest.mark.parametrize("control_pct", [9, 51, 0, 100])
+def test_invalid_control_percentage_raises_error(control_pct):
+    with pytest.raises(ValueError):
+        assign_control_group(
+            customers=[{"customer_id": "C001"}],
+            campaign_id="CAMP-03",
+            entered_at="2026-12-04",
+            control_pct=control_pct
+        )
