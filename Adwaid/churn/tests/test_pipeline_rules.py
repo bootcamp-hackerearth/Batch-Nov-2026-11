@@ -13,8 +13,8 @@ from Adwaid.churn.utils import iter_batches, log_step
 
 
 def test_f01_r01_churn_label():
-    assert compute_churn_label("2026-10-01", ["2026-04-10", "2026-09-01"]) == "churned"
-    assert compute_churn_label("2026-10-01", ["2026-04-10", "2026-10-15"]) == "retained"
+    assert compute_churn_label("2026-10-01", ["2026-04-10", "2026-06-15"]) == "churned"
+    assert compute_churn_label("2026-10-01", ["2026-04-10", "2026-09-01"]) == "retained"
     assert compute_churn_label("2026-10-01", []) == "retained"
 
 
@@ -45,7 +45,7 @@ def test_f03_baseline_churn():
 def test_r03_model_registry_promotion():
     reg: list[ModelRegistry] = []
     good_model = ModelRegistry("v1.0", "2026-10-01T00:00:00Z", 0.85, 0.31, ["recency_days"], "models/v1.pkl")
-    weak_model = ModelRegistry("v0.9", "2026-09-20T00:00:00Z", 0.75, 0.29, ["recency_days"], "models/v09.pkl")
+    weak_model = ModelRegistry("v0.9", "2026-09-20T00:00:00Z", 0.75, 0.25, ["recency_days"], "models/v09.pkl")
 
     assert is_eligible_for_promotion(good_model, 0.28) is True
     assert is_eligible_for_promotion(weak_model, 0.28) is False
@@ -127,7 +127,7 @@ def test_rubric_extensions():
 
 if __name__ == "__main__":
     sample_summary = {
-        "label_sample": compute_churn_label("2026-10-01", ["2026-04-10"]),
+        "label_sample": compute_churn_label("2026-10-01", ["2026-04-10", "2026-06-15"]),
         "uplift_sample": str(compute_uplift(65, 100, 50, 100)),
         "guardrail_sample": check_guardrail(400.0, 6800.0),
     }

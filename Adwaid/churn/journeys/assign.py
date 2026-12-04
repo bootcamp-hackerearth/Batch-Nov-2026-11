@@ -21,8 +21,8 @@ def assign_group(
     control_pct: float = CONTROL_PCT,
     seed: int = RANDOM_SEED,
 ) -> list[dict]:
-    if not (0.0 < control_pct < 1.0):
-        raise ValueError("control_pct must be between 0.0 and 1.0")
+    if not (0.10 <= control_pct <= 0.50):
+        raise ValueError("control_pct must be between 0.10 and 0.50")
 
     rng = random.Random(seed)
     eligible = [c for c in customers if not c.get("opted_out", False)]
