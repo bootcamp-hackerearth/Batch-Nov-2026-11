@@ -1,0 +1,9 @@
+{
+    "score_date": "2025-10-01",
+    "customers_audited": 17672,
+    "score_threshold": 0.6,
+    "model_version": "lightgbm_v1",
+    "scoring_mode": "experimental",
+    "fairness_audit_file": "C:\\Users\\barat\\Downloads\\Batch-Nov-2026-11\\churn_prediction_retention_workflow\\reporting\\fairness_audit.csv",
+    "interpretation": "Descriptive group-level audit. Metrics identify differences but do not independently establish fairness or unfairness."
+}
