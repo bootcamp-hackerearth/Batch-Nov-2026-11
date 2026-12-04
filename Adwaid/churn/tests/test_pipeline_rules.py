@@ -8,7 +8,7 @@ from Adwaid.churn.journeys.eligibility import check_eligibility
 from Adwaid.churn.journeys.assign import JourneyAssignment, assign_group, summarize_groups
 from Adwaid.churn.reporting.uplift import UpliftResult, UpliftSummary, compute_uplift
 from Adwaid.churn.reporting.guardrail import compute_expected_value_saved, check_guardrail
-from Adwaid.churn.exceptions import ChurnPipelineError, LeakageError, PipelineConfigError
+from Adwaid.churn.exception import ChurnPipelineError, LeakageError, PipelineConfigError
 from Adwaid.churn.utils import iter_batches, log_step
 
 
