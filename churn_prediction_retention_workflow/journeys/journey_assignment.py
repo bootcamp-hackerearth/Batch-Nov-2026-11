@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Optional
 
+import numpy as np
 import pandas as pd
 
 SCORE_THRESHOLD = 0.60
@@ -41,7 +42,7 @@ def assign_journeys(
     campaign_id: str,
     entered_at: date,
 ) -> pd.DataFrame:
-    """Filter eligible customers and assign treatment/control groups."""
+    """Identify eligible customers and assign treatment/control groups."""
 
     required_score_columns = {
         "customer_id",
@@ -55,11 +56,29 @@ def assign_journeys(
         "marketing_consent",
     }
 
+    output_columns = [
+        "campaign_id",
+        "customer_id",
+        "group",
+        "offer_code",
+        "entered_at",
+        "retained_90d",
+    ]
+
     if not required_score_columns.issubset(scores.columns):
         raise ValueError("Missing required columns in customer scores.")
 
     if not required_customer_columns.issubset(customers.columns):
         raise ValueError("Missing required columns in customer data.")
+
+    if scores["customer_id"].duplicated().any():
+        raise ValueError("Duplicate customer IDs found in scores.")
+
+    if customers["customer_id"].duplicated().any():
+        raise ValueError("Duplicate customer IDs found in customers.")
+
+    if not scores["churn_probability"].between(0, 1).all():
+        raise ValueError("Churn probabilities must be between 0 and 1.")
 
     merged = scores.merge(
         customers[list(required_customer_columns)],
@@ -75,47 +94,34 @@ def assign_journeys(
     ].copy()
 
     if eligible.empty:
-        return pd.DataFrame(
-            columns=[
-                "campaign_id",
-                "customer_id",
-                "group",
-                "offer_code",
-                "entered_at",
-                "retained_90d",
-            ]
-        )
+        return pd.DataFrame(columns=output_columns)
 
-    rng = __import__("numpy").random.default_rng(RANDOM_SEED)
+    # Reproducible random assignment using the configured seed.
+    rng = np.random.default_rng(RANDOM_SEED)
 
-    eligible = eligible.sample(
-        frac=1,
-        random_state=RANDOM_SEED,
-    ).reset_index(drop=True)
+    shuffled_positions = rng.permutation(len(eligible))
 
     control_count = round(len(eligible) * CONTROL_PCT)
 
+    eligible = eligible.reset_index(drop=True)
     eligible["group"] = "treatment"
-    eligible.loc[:control_count - 1, "group"] = "control"
 
-    eligible["offer_code"] = eligible["reason_1"].apply(select_offer)
+    control_positions = shuffled_positions[:control_count]
 
-    eligible.loc[
-        eligible["group"] == "control",
-        "offer_code",
-    ] = None
+    eligible.loc[control_positions, "group"] = "control"
+
+    # Select offers only for treatment customers.
+    eligible["offer_code"] = None
+
+    treatment_mask = eligible["group"] == "treatment"
+
+    eligible.loc[treatment_mask, "offer_code"] = (
+        eligible.loc[treatment_mask, "reason_1"]
+        .apply(select_offer)
+    )
 
     eligible["campaign_id"] = campaign_id
     eligible["entered_at"] = entered_at
     eligible["retained_90d"] = None
 
-    return eligible[
-        [
-            "campaign_id",
-            "customer_id",
-            "group",
-            "offer_code",
-            "entered_at",
-            "retained_90d",
-        ]
-    ]
+    return eligible[output_columns].reset_index(drop=True)
