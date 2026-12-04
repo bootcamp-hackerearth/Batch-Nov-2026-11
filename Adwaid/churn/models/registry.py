@@ -3,43 +3,29 @@ from dataclasses import dataclass, field
 
 @dataclass
 class ModelRegistry:
-    model_version: str
+    version: str
     trained_at: str
-    auc_test: float
-    precision_top_decile: float
+    roc_auc: float
+    precision: float
     features: list[str] = field(default_factory=list)
-    file_path: str = ""
-
-    def __repr__(self) -> str:
-        return (
-            f"ModelRegistry(model_version={self.model_version!r}, "
-            f"auc_test={self.auc_test:.4f}, precision_top_decile={self.precision_top_decile:.4f})"
-        )
+    artifact_path: str = ""
 
 
-def is_eligible_for_promotion(
-    model: ModelRegistry,
-    baseline_precision: float,
-    min_lift: float = 1.10,
-) -> bool:
-    if baseline_precision <= 0:
+def is_eligible_for_promotion(model: ModelRegistry, baseline_precision: float) -> bool:
+    return model.precision > baseline_precision
+
+
+def register_model(registry: list[ModelRegistry], model: ModelRegistry, baseline_precision: float) -> bool:
+    if not is_eligible_for_promotion(model, baseline_precision):
         return False
-    return (model.precision_top_decile / baseline_precision) >= min_lift
-
-
-def register_model(
-    registry_list: list[ModelRegistry],
-    model: ModelRegistry,
-    baseline_precision: float | None = None,
-    min_lift: float = 1.10,
-) -> bool:
-    if baseline_precision is not None and not is_eligible_for_promotion(model, baseline_precision, min_lift):
-        return False
-    registry_list.append(model)
+    registry.append(model)
     return True
 
 
-def select_best_model(registry_list: list[ModelRegistry]) -> ModelRegistry | None:
-    if not registry_list:
-        return None
-    return max(registry_list, key=lambda m: m.precision_top_decile)
+if __name__ == "__main__":
+    sample_registry: list[ModelRegistry] = []
+    m1 = ModelRegistry("v1.0", "2026-10-01T00:00:00Z", 0.84, 0.34, ["recency_days", "frequency_365d"], "models/v1.pkl")
+    m2 = ModelRegistry("v0.8", "2026-09-15T00:00:00Z", 0.71, 0.22, ["recency_days"], "models/v08.pkl")
+    print("m1 registered:", register_model(sample_registry, m1, baseline_precision=0.28))
+    print("m2 registered:", register_model(sample_registry, m2, baseline_precision=0.28))
+    print("Registry count:", len(sample_registry))

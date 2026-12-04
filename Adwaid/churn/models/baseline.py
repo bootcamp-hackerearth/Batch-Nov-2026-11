@@ -1,6 +1,18 @@
-def predict_baseline_churn(recency_days: int, frequency_365d: int = 1) -> float:
-    if recency_days > 60 and frequency_365d <= 2:
-        return 1.0
-    raw_score = (recency_days / 180.0) * (1.0 / max(1, frequency_365d))
-    clamped = min(1.0, max(0.0, raw_score))
-    return round(clamped, 4)
+def predict_baseline_churn(recency_days: int | None, frequency_365d: int) -> float:
+    if recency_days is None:
+        return 0.5
+    recency_factor = min(recency_days / 180.0, 1.0) * 0.7
+    frequency_factor = max(0.0, 1.0 - (min(frequency_365d, 10) / 10.0)) * 0.3
+    score = recency_factor + frequency_factor
+    return round(min(1.0, max(0.0, score)), 4)
+
+
+if __name__ == "__main__":
+    sample_inputs = [
+        (15, 8),
+        (120, 2),
+        (200, 1),
+        (None, 0),
+    ]
+    for rec, freq in sample_inputs:
+        print(f"recency={rec}, freq={freq} -> score={predict_baseline_churn(rec, freq)}")

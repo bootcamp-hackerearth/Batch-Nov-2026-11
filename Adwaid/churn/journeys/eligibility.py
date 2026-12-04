@@ -1,17 +1,24 @@
 from Adwaid.churn.config import SCORE_THRESHOLD
 
+ELIGIBLE_TIERS = {"Gold", "Platinum"}
 
-def check_eligibility(churn_probability: float, value_band: str, reason: str = "recency") -> dict:
-    is_eligible = (churn_probability >= SCORE_THRESHOLD) and (value_band in ("Gold", "Platinum"))
-    if not is_eligible:
-        return {"eligible": False, "offer_code": None}
 
-    reason_key = (reason or "").lower()
-    if "price" in reason_key or "discount" in reason_key:
-        offer_code = "DISCOUNT_OFFER"
-    elif "category" in reason_key:
-        offer_code = "CATEGORY_OFFER"
-    else:
-        offer_code = "REMINDER_OFFER"
+def check_eligibility(
+    churn_probability: float,
+    tier: str,
+    threshold: float = SCORE_THRESHOLD,
+) -> dict:
+    if churn_probability >= threshold and tier in ELIGIBLE_TIERS:
+        return {"eligible": True, "offer_code": "REMINDER_OFFER"}
+    return {"eligible": False, "offer_code": None}
 
-    return {"eligible": True, "offer_code": offer_code}
+
+if __name__ == "__main__":
+    sample_customers = [
+        (0.75, "Gold"),
+        (0.62, "Platinum"),
+        (0.85, "Silver"),
+        (0.40, "Gold"),
+    ]
+    for prob, tier in sample_customers:
+        print(f"prob={prob}, tier={tier} -> {check_eligibility(prob, tier)}")

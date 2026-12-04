@@ -1,28 +1,32 @@
 from datetime import date
-from Adwaid.churn.config import ACTIVE_DAYS, CHURN_DAYS
+from Adwaid.churn.config import CHURN_DAYS
 
 
-def _to_date(value) -> date:
+def _parse_date(value: str | date) -> date:
     if isinstance(value, date):
         return value
-    return date.fromisoformat(str(value))
+    return date.fromisoformat(value)
 
 
-def compute_churn_label(snapshot_date, purchase_dates) -> str:
-    snap = _to_date(snapshot_date)
-    active_start = date.fromordinal(snap.toordinal() - ACTIVE_DAYS)
-    churn_end = date.fromordinal(snap.toordinal() + CHURN_DAYS)
+def compute_churn_label(
+    reference_date: str | date,
+    order_dates: list[str | date],
+    churn_days: int = CHURN_DAYS,
+) -> str:
+    ref = _parse_date(reference_date)
+    if not order_dates:
+        return "retained"
+    latest_order = max(_parse_date(d) for d in order_dates)
+    days_since_last = (ref - latest_order).days
+    return "churned" if days_since_last >= churn_days else "retained"
 
-    has_prior_purchase = False
-    has_post_purchase = False
 
-    for raw_dt in purchase_dates:
-        dt = _to_date(raw_dt)
-        if active_start <= dt <= snap:
-            has_prior_purchase = True
-        if snap < dt <= churn_end:
-            has_post_purchase = True
-
-    if has_prior_purchase and not has_post_purchase:
-        return "churned"
-    return "retained"
+if __name__ == "__main__":
+    ref_date = "2026-10-01"
+    sample_orders = [
+        ("C001", ["2026-04-10", "2026-06-15"]),
+        ("C002", ["2026-08-20", "2026-09-15"]),
+        ("C003", []),
+    ]
+    for cid, orders in sample_orders:
+        print(cid, "->", compute_churn_label(ref_date, orders))

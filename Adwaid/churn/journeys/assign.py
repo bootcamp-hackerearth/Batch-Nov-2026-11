@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import random
+from Adwaid.churn.config import CONTROL_PCT, RANDOM_SEED
 
 
 @dataclass
@@ -8,43 +9,41 @@ class JourneyAssignment:
     customer_id: str
     group: str
     offer_code: str | None
-    entered_at: str
-    retained_90d: bool | None = None
+    assigned_date: str
 
-    def __post_init__(self):
-        if self.group not in ("treatment", "control"):
-            raise ValueError("group must be 'treatment' or 'control'")
+    def __post_init__(self) -> None:
         if self.group == "control":
             self.offer_code = None
 
-    def __repr__(self) -> str:
-        return (
-            f"JourneyAssignment(campaign_id={self.campaign_id!r}, "
-            f"customer_id={self.customer_id!r}, group={self.group!r}, offer_code={self.offer_code!r})"
+
+def assign_group(
+    customers: list[dict],
+    control_pct: float = CONTROL_PCT,
+    seed: int = RANDOM_SEED,
+) -> list[dict]:
+    if not (0.0 < control_pct < 1.0):
+        raise ValueError("control_pct must be between 0.0 and 1.0")
+
+    rng = random.Random(seed)
+    eligible = [c for c in customers if not c.get("opted_out", False)]
+    assignments: list[dict] = []
+
+    for cust in eligible:
+        group = "control" if rng.random() < control_pct else "treatment"
+        offer_code = None if group == "control" else cust.get("offer_code")
+        assignments.append(
+            {
+                "customer_id": cust["customer_id"],
+                "group": group,
+                "offer_code": offer_code,
+            }
         )
-
-
-def create_assignment(
-    campaign_id: str,
-    customer_id: str,
-    group: str,
-    offer_code: str | None,
-    entered_at: str,
-    retained_90d: bool | None = None,
-) -> JourneyAssignment:
-    return JourneyAssignment(
-        campaign_id=campaign_id,
-        customer_id=customer_id,
-        group=group,
-        offer_code=offer_code,
-        entered_at=entered_at,
-        retained_90d=retained_90d,
-    )
+    return assignments
 
 
 def summarize_groups(assignments: list[dict]) -> dict:
-    treatment_count = sum(1 for row in assignments if row.get("group") == "treatment")
-    control_count = sum(1 for row in assignments if row.get("group") == "control")
+    treatment_count = sum(1 for item in assignments if item.get("group") == "treatment")
+    control_count = sum(1 for item in assignments if item.get("group") == "control")
     return {
         "total": len(assignments),
         "treatment": treatment_count,
@@ -52,25 +51,13 @@ def summarize_groups(assignments: list[dict]) -> dict:
     }
 
 
-def assign_group(customers: list[dict], control_pct: float = 0.20, seed: int = 42) -> list[dict]:
-    if not (0.10 <= control_pct <= 0.50):
-        raise ValueError("control_pct must be between 0.10 and 0.50")
-
-    eligible = [dict(c) for c in customers if not c.get("opted_out", False)]
-    rng = random.Random(seed)
-    indices = list(range(len(eligible)))
-    rng.shuffle(indices)
-
-    control_count = int(round(len(eligible) * control_pct))
-    control_indices = set(indices[:control_count])
-
-    output = []
-    for idx, row in enumerate(eligible):
-        if idx in control_indices:
-            row["group"] = "control"
-            row["offer_code"] = None
-        else:
-            row["group"] = "treatment"
-        output.append(row)
-
-    return output
+if __name__ == "__main__":
+    sample_customers = [
+        {"customer_id": "C001", "offer_code": "REMINDER_OFFER", "opted_out": False},
+        {"customer_id": "C002", "offer_code": "REMINDER_OFFER", "opted_out": True},
+        {"customer_id": "C003", "offer_code": "REMINDER_OFFER", "opted_out": False},
+        {"customer_id": "C004", "offer_code": "REMINDER_OFFER", "opted_out": False},
+    ]
+    assigned = assign_group(sample_customers, control_pct=0.25, seed=42)
+    print("Assigned:", assigned)
+    print("Summary:", summarize_groups(assigned))

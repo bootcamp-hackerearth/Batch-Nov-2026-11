@@ -6,8 +6,10 @@ from Adwaid.churn.models.baseline import predict_baseline_churn
 from Adwaid.churn.models.registry import ModelRegistry, is_eligible_for_promotion, register_model
 from Adwaid.churn.journeys.eligibility import check_eligibility
 from Adwaid.churn.journeys.assign import JourneyAssignment, assign_group, summarize_groups
-from Adwaid.churn.reporting.uplift import compute_uplift
+from Adwaid.churn.reporting.uplift import UpliftResult, UpliftSummary, compute_uplift
 from Adwaid.churn.reporting.guardrail import compute_expected_value_saved, check_guardrail
+from Adwaid.churn.exceptions import ChurnPipelineError, LeakageError, PipelineConfigError
+from Adwaid.churn.utils import iter_batches, log_step
 
 
 def test_f01_r01_churn_label():
@@ -41,7 +43,7 @@ def test_f03_baseline_churn():
 
 
 def test_r03_model_registry_promotion():
-    reg = []
+    reg: list[ModelRegistry] = []
     good_model = ModelRegistry("v1.0", "2026-10-01T00:00:00Z", 0.85, 0.31, ["recency_days"], "models/v1.pkl")
     weak_model = ModelRegistry("v0.9", "2026-09-20T00:00:00Z", 0.75, 0.29, ["recency_days"], "models/v09.pkl")
 
@@ -102,11 +104,8 @@ def test_f09_r06_guardrail():
     assert check_guardrail(500.0, evs)["passed"] is True
     assert check_guardrail(600.0, evs)["passed"] is False
 
-def test_rubric_extensions():
-    from Adwaid.churn.exception import ChurnPipelineError, LeakageError, PipelineConfigError
-    from Adwaid.churn.reporting.uplift import UpliftResult, UpliftSummary, compute_uplift
-    from Adwaid.churn.utils import iter_batches, log_step
 
+def test_rubric_extensions():
     assert issubclass(LeakageError, ChurnPipelineError)
     assert issubclass(PipelineConfigError, ChurnPipelineError)
 
@@ -124,3 +123,12 @@ def test_rubric_extensions():
     summary = UpliftSummary(base, 200)
     assert summary.sample_size == 200
     assert "UpliftSummary(" in repr(summary)
+
+
+if __name__ == "__main__":
+    sample_summary = {
+        "label_sample": compute_churn_label("2026-10-01", ["2026-04-10"]),
+        "uplift_sample": str(compute_uplift(65, 100, 50, 100)),
+        "guardrail_sample": check_guardrail(400.0, 6800.0),
+    }
+    print("Sample test runner output:", sample_summary)
