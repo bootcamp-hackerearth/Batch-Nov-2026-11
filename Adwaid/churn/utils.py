@@ -10,7 +10,7 @@ def log_step(func: F) -> F:
     def wrapper(*args, **kwargs):
         return func(*args, **kwargs)
 
-    return wrapper  # type: ignore[return-value]
+    return wrapper  
 
 
 def iter_batches(items: Sequence, batch_size: int) -> Iterator[list]:

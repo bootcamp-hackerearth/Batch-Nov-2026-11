@@ -19,8 +19,8 @@ def compute_uplift(retained_treatment: int, n_treatment: int, retained_control: 
     if n_treatment <= 0 or n_control <= 0:
         raise ValueError("n_treatment and n_control must be positive")
 
-    p_t = retained_treatment / n_treatment # Treatment group retention rate
-    p_c = retained_control / n_control # Control group retention rate
+    p_t = retained_treatment / n_treatment 
+    p_c = retained_control / n_control 
     uplift = p_t - p_c
 
     pooled_p = (retained_treatment + retained_control) / (n_treatment + n_control)
