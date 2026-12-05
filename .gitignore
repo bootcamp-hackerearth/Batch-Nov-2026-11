@@ -1,13 +1,29 @@
-#Python cache
+# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
 
-#Virtual enviornment
+# Virtual environments
 venv/
 .venv/
 
-#Enviornment variables 
+# Environment variables
 .env
+.env.*
 
-#log files
+# Logs
 *.log
+
+# Generated datasets
+churn_prediction_retention_workflow/data/*.csv
+
+# Trained model files
+churn_prediction_retention_workflow/models/*.pkl
+
+# Generated prediction files
+churn_prediction_retention_workflow/scoring/*.csv
+churn_prediction_retention_workflow/scoring/history/
+
+# Generated reports
+churn_prediction_retention_workflow/reporting/*.json
+churn_prediction_retention_workflow/reporting/*.csv
