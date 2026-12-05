@@ -23,7 +23,7 @@ def build_snapshot_feature(
     snapshot_date: str | date,
     txns: list[dict],
     label_churn: bool = False,
-) -> SnapshotFeature:
+) -> SnapshotFeature: 
     snap = _parse_date(snapshot_date)
     valid_txns = filter_without_leakage(txns, snap)
     window_start = snap.fromordinal(snap.toordinal() - 365)
