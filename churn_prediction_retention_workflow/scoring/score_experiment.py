@@ -11,9 +11,7 @@ import pandas as pd
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 DATA_PATH = PROJECT_DIR / "data" / "customer_snapshot_dataset.csv"
-
 MODEL_PATH = PROJECT_DIR / "models" / "lightgbm_transaction_only.pkl"
-
 CALIBRATOR_PATH = PROJECT_DIR / "models" / "churn_probability_calibrator.pkl"
 
 OUTPUT_PATH = (
@@ -23,7 +21,7 @@ OUTPUT_PATH = (
 
 
 # --------------------------------------------------
-# 2. FEATURES
+# 2. MODEL FEATURES
 # --------------------------------------------------
 
 FEATURES = [
@@ -78,7 +76,7 @@ X = X.replace([float("inf"), float("-inf")], pd.NA)
 
 
 # --------------------------------------------------
-# 6. GENERATE RAW AND CALIBRATED PROBABILITIES
+# 6. GENERATE CHURN PROBABILITIES
 # --------------------------------------------------
 
 raw_probabilities = model.predict_proba(X)[:, 1]
@@ -116,39 +114,46 @@ predictions.insert(
 
 
 # --------------------------------------------------
-# 8. SAVE PREDICTIONS
+# 8. SAVE COMPLETE PREDICTIONS
 # --------------------------------------------------
 
 predictions.to_csv(OUTPUT_PATH, index=False)
 
 
 # --------------------------------------------------
-# 9. DISPLAY RESULTS
+# 9. DISPLAY TOP 20 IN TERMINAL
 # --------------------------------------------------
 
-print("\n========== SCORING COMPLETED ==========")
+top_20 = predictions[
+    [
+        "churn_risk_rank",
+        "customer_id",
+        "calibrated_churn_percentage",
+    ]
+].head(20)
 
+print("\n" + "=" * 70)
+print("          TOP 20 CUSTOMERS WITH HIGHEST CHURN RISK")
+print("=" * 70)
+
+print(top_20.to_string(index=False))
+
+print("=" * 70)
 print(f"Total customers scored: {len(predictions)}")
-print(f"Average calibrated churn probability: "
-      f"{predictions['calibrated_churn_probability'].mean():.2%}")
-
-print(f"Minimum probability: "
-      f"{predictions['calibrated_churn_probability'].min():.2%}")
-
-print(f"Maximum probability: "
-      f"{predictions['calibrated_churn_probability'].max():.2%}")
-
-print("\n========== TOP 20 HIGH-RISK CUSTOMERS ==========")
-
 print(
-    predictions[
-        [
-            "churn_risk_rank",
-            "customer_id",
-            "calibrated_churn_percentage",
-        ]
-    ].head(20).to_string(index=False)
+    f"Average churn probability: "
+    f"{predictions['calibrated_churn_probability'].mean():.2%}"
 )
+print(
+    f"Highest churn probability: "
+    f"{predictions['calibrated_churn_probability'].max():.2%}"
+)
+print("=" * 70)
 
-print("\nPredictions saved successfully:")
+
+# --------------------------------------------------
+# 10. OUTPUT LOCATION
+# --------------------------------------------------
+
+print("\nPrediction CSV saved successfully:")
 print(OUTPUT_PATH)
