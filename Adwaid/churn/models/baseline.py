@@ -16,3 +16,7 @@ if __name__ == "__main__":
     ]
     for rec, freq in sample_inputs:
         print(f"recency={rec}, freq={freq} -> score={predict_baseline_churn(rec, freq)}")
+        
+        
+        
+        

@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class ModelRegistry:
+    
     version: str
     trained_at: str
     roc_auc: float
