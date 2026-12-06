@@ -2,6 +2,7 @@
 from pathlib import Path
 import joblib
 import pandas as pd
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 
 
 # --------------------------------------------------
@@ -157,3 +158,21 @@ print("=" * 70)
 
 print("\nPrediction CSV saved successfully:")
 print(OUTPUT_PATH)
+
+# CLASSIFICATION ACCURACY
+
+THRESHOLD = 0.50
+
+predicted_classes = (calibrated_scores >= THRESHOLD).astype(int)
+
+accuracy = accuracy_score(y_test, predicted_classes)
+
+print("\n========== CLASSIFICATION ACCURACY ==========")
+print(f"Classification Accuracy: {accuracy * 100:.2f}%")
+print(f"Classification Threshold: {THRESHOLD}")
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, predicted_classes))
+
+print("\nClassification Report:")
+print(classification_report(y_test, predicted_classes))

@@ -1,0 +1,26 @@
+{
+    "model_version": "lightgbm_v1",
+    "trained_at": "2026-12-04T09:31:06.639879",
+    "auc_test": "0.708391",
+    "precision_top_decile": "0.349914",
+    "features": {
+        "feature_columns": [
+            "recency_days",
+            "frequency_365d",
+            "monetary_365d",
+            "avg_basket_365d",
+            "days_between_last_two_purchases",
+            "share_discount_orders_90d",
+            "categories_bought_365d",
+            "email_open_rate_90d",
+            "app_sessions_30d",
+            "loyalty_points_balance"
+        ],
+        "best_iteration": 2,
+        "scale_pos_weight": 8.761707,
+        "baseline_precision_top_decile": 0.380391,
+        "promotion_lift": 0.919879,
+        "promoted": false
+    },
+    "file_path": "C:\\Users\\barat\\Downloads\\Batch-Nov-2026-11\\churn_prediction_retention_workflow\\models\\lightgbm_churn_model.pkl"
+}

@@ -157,3 +157,19 @@ print(calibration_table.to_string())
 
 
 print("\nCalibration evaluation completed.")
+
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+THRESHOLD = 0.50
+
+predicted_classes = (calibrated_scores >= THRESHOLD).astype(int)
+
+print("\n========== CLASSIFICATION RESULTS ==========")
+print(f"Accuracy: {accuracy_score(y_test, predicted_classes) * 100:.2f}%")
+print(f"Threshold: {THRESHOLD}")
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, predicted_classes))
+
+print("\nClassification Report:")
+print(classification_report(y_test, predicted_classes))
