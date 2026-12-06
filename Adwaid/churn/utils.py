@@ -26,5 +26,8 @@ if __name__ == "__main__":
         return x * 2
 
     sample_items = ["C001", "C002", "C003", "C004", "C005"]
-    print("Batches:", list(iter_batches(sample_items, 2)))
+    gen = iter_batches(sample_items, 2)
+    print("First batch :", next(gen))
+    print("Second batch:", next(gen))
+    print("Remaining batches:", list(gen))
     print("Decorated double_val(5):", double_val(5))
