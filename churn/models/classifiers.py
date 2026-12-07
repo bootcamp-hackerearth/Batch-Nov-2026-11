@@ -1,5 +1,6 @@
-"""F-03 Baseline and F-04 LightGBM churn classifiers with R-03 promotion check (RET-CP-05)."""
+"""F-03 Baseline and F-04 LightGBM churn classifiers with BaseChurnModel hierarchy (RET-CP-05)."""
 
+from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 import math
 from typing import Any
@@ -58,10 +59,54 @@ def top_decile_precision(y_true: list[int], y_scores: list[float]) -> float:
     return sum(int(y_true[i]) for i in top_indices) / k
 
 
-class BaselineChurnModel:
+class BaseChurnModel(ABC):
+    """Abstract base class for RET-CP-05 churn models sharing evaluation and dunder methods."""
+
+    def __init__(self, model_version: str = "v1.0.0") -> None:
+        cleaned = model_version.strip()
+        if not cleaned:
+            raise ValueError("model_version cannot be empty.")
+        self.model_version = cleaned
+
+    @abstractmethod
+    def predict_proba(self, snapshots: list[Any]) -> list[float]:
+        """Return churn probability estimates in [0.0, 1.0] for each snapshot."""
+
+    @abstractmethod
+    def predict(self, snapshots: list[Any]) -> list[int]:
+        """Predict binary churn labels (0 or 1) for a batch of snapshots."""
+
+    def predict_one(self, snapshot: Any) -> int:
+        """Predict binary churn label for a single snapshot."""
+        return self.predict([snapshot])[0]
+
+    def top_decile_precision(
+        self,
+        snapshots: list[Any],
+        probs: list[float] | None = None,
+    ) -> float:
+        """Compute top-10% precision on labeled snapshots (used for Rule R-03 checks)."""
+        scores = self.predict_proba(snapshots) if probs is None else probs
+        y_true = [int(_get_field(rec, "label_churn")) for rec in snapshots]
+        return top_decile_precision(y_true, scores)
+
+    def __str__(self) -> str:
+        return f"{type(self).__name__}(version={self.model_version})"
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(model_version={self.model_version!r})"
+
+
+class BaselineChurnModel(BaseChurnModel):
     """F-03 rule-based churn baseline: recency_days > 60 AND frequency_365d <= 2."""
 
-    def __init__(self, recency_cutoff: int = 60, frequency_cutoff: int = 2) -> None:
+    def __init__(
+        self,
+        recency_cutoff: int = 60,
+        frequency_cutoff: int = 2,
+        model_version: str = "baseline-v1",
+    ) -> None:
+        super().__init__(model_version=model_version)
         self.recency_cutoff = recency_cutoff
         self.frequency_cutoff = frequency_cutoff
 
@@ -80,7 +125,7 @@ class BaselineChurnModel:
         return [0.85 if self.predict_one(snap) == 1 else 0.15 for snap in snapshots]
 
 
-class LightGBMChurnClassifier:
+class LightGBMChurnClassifier(BaseChurnModel):
     """F-04 gradient boosted churn classifier with pure-Python fallback for tiny/offline envs."""
 
     def __init__(
@@ -90,7 +135,7 @@ class LightGBMChurnClassifier:
         random_state: int = RANDOM_SEED,
         min_samples_for_lgbm: int = 20,
     ) -> None:
-        self.model_version = model_version
+        super().__init__(model_version=model_version)
         self.features = list(features) if features is not None else list(FEATURE_COLUMNS)
         self.random_state = random_state
         self.min_samples_for_lgbm = min_samples_for_lgbm
@@ -203,10 +248,8 @@ class LightGBMChurnClassifier:
     ) -> dict[str, Any]:
         """Evaluate R-03: top-decile precision lift over BaselineChurnModel (>= 10%)."""
         base = baseline or BaselineChurnModel()
-        y_true = [int(_get_field(rec, "label_churn")) for rec in snapshots]
-
-        model_prec = top_decile_precision(y_true, self.predict_proba(snapshots))
-        base_prec = top_decile_precision(y_true, base.predict_proba(snapshots))
+        model_prec = self.top_decile_precision(snapshots)
+        base_prec = base.top_decile_precision(snapshots)
         lift = model_prec - base_prec
         return {
             "model_top_decile_precision": model_prec,
@@ -223,8 +266,7 @@ class LightGBMChurnClassifier:
         trained_at: str | None = None,
     ) -> ModelRegistry:
         """Build a ModelRegistry record from evaluated test snapshots."""
-        y_true = [int(_get_field(rec, "label_churn")) for rec in test_snapshots]
-        prec_top_decile = top_decile_precision(y_true, self.predict_proba(test_snapshots))
+        prec_top_decile = self.top_decile_precision(test_snapshots)
         ts = trained_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         return ModelRegistry(
             model_version=self.model_version,

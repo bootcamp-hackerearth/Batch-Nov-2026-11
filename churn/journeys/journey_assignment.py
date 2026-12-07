@@ -1,6 +1,7 @@
 ﻿"""Data model and cohort helpers for the journey_assignment table (RET-CP-05)."""
 
 from dataclasses import dataclass
+from typing import Iterator
 
 
 @dataclass
@@ -41,6 +42,34 @@ def summarize_campaign_retention(assignments: list[JourneyAssignment]) -> dict[s
         "control_rate": round(ctrl_rate, 4),
         "net_lift": round(treat_rate - ctrl_rate, 4),
     }
+
+
+class CampaignCohort:
+    """Iterable container of JourneyAssignment records with dunder support."""
+
+    def __init__(
+        self,
+        campaign_id: str,
+        assignments: list[JourneyAssignment] | None = None,
+    ) -> None:
+        self.campaign_id = campaign_id.strip().upper()
+        self._assignments: list[JourneyAssignment] = list(assignments or [])
+
+    def __len__(self) -> int:
+        return len(self._assignments)
+
+    def __iter__(self) -> Iterator[JourneyAssignment]:
+        return iter(self._assignments)
+
+    def __str__(self) -> str:
+        summary = summarize_campaign_retention(self._assignments)
+        return (
+            f"CampaignCohort({self.campaign_id}, size={len(self)}, "
+            f"net_lift={summary['net_lift']:+.4f})"
+        )
+
+    def __repr__(self) -> str:
+        return f"CampaignCohort(campaign_id={self.campaign_id!r}, count={len(self)})"
 
 
 if __name__ == "__main__":
