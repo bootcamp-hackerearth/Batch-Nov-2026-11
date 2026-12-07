@@ -1,130 +1,77 @@
 
-from datetime import date
-from features.features import SnapshotFeature, Score
+import pandas as pd
+import pytest
+
+from features.features import prepare_features, generate_customer_batches
 
 
-def test_snapshot_feature():
-    customer = SnapshotFeature(
-        customer_id="C101",
-        snapshot_date=date(2026, 12, 1),
-        recency_days=45,
-        frequency_365d=8,
-        monetary_365d=15000.0,
-        avg_basket_365d=1875.0,
-        share_discount_orders_90d=0.25,
-        email_open_rate_90d=0.60,
-        app_sessions_30d=12,
-        loyalty_points_balance=500.0,
-        label_churn=0
-    )
-
-    assert customer.customer_id == "C101"
-    assert customer.recency_days == 45
-    assert customer.label_churn == 0
-
-
-def test_score():
-    score = Score(
-        customer_id="C101",
-        score_date=date(2026, 12, 1),
-        churn_probability=0.75,
-        reason_1="High recency",
-        reason_2="Low purchase frequency",
-        reason_3="Low app activity",
-        model_version="v1"
-    )
-
-    assert score.customer_id == "C101"
-    assert score.churn_probability == 0.75
-    assert score.model_version == "v1"
-
-def test_future_transaction_data_raises_error():
-    import pandas as pd
-    import pytest
-    from features.features import calculate_basic_features
-
-    transactions = pd.DataFrame({
-        "purchase_date": pd.to_datetime(["2025-07-01"]),
-        "amount": [500],
-        "discount_used": [0],
-        "category": ["Electronics"]
+def sample_data(rows=1):
+    return pd.DataFrame({
+        "customer_id": [f"CUST{i:04}" for i in range(rows)],
+        "snapshot_date": ["2025-01-01"] * rows,
+        "recency_days": [30] * rows,
+        "frequency_365d": [5] * rows,
+        "monetary_365d": [5000] * rows,
+        "avg_basket_365d": [1000] * rows,
+        "days_between_last_two_purchases": [20] * rows,
+        "share_discount_orders_90d": [0.2] * rows,
+        "categories_bought_365d": [3] * rows,
+        "email_open_rate_90d": [0.5] * rows,
+        "app_sessions_30d": [10] * rows,
+        "loyalty_points_balance": [500] * rows,
+        "customer_value_band": ["Gold"] * rows,
+        "twelve_month_spend": [8000] * rows,
     })
 
-    with pytest.raises(ValueError, match="Future-dated data"):
-        calculate_basic_features(
-            transactions,
-            pd.Timestamp("2025-06-01")
-        )
+
+def test_prepare_features_with_valid_data():
+    result = prepare_features(sample_data())
+    assert len(result) == 1
+    assert "customer_id" in result.columns
 
 
-def test_future_email_data_raises_error():
-    import pandas as pd
-    import pytest
-    from features.features import calculate_basic_features
-
-    transactions = pd.DataFrame({
-        "purchase_date": pd.to_datetime(["2025-05-01"]),
-        "amount": [500],
-        "discount_used": [0],
-        "category": ["Electronics"]
-    })
-
-    email_activity = pd.DataFrame({
-        "email_date": pd.to_datetime(["2025-07-01"]),
-        "opened": [1]
-    })
-
-    with pytest.raises(ValueError, match="Future-dated data"):
-        calculate_basic_features(
-            transactions,
-            pd.Timestamp("2025-06-01"),
-            email_activity=email_activity
-        )
-
-def test_future_app_data_raises_error():
-    import pandas as pd
-    import pytest
-    from features.features import calculate_basic_features
-
-    transactions = pd.DataFrame({
-        "purchase_date": pd.to_datetime(["2025-05-01"]),
-        "amount": [500],
-        "discount_used": [0],
-        "category": ["Electronics"]
-    })
-
-    app_activity = pd.DataFrame({
-        "session_date": pd.to_datetime(["2025-07-01"])
-    })
-
-    with pytest.raises(ValueError, match="Future-dated data"):
-        calculate_basic_features(
-            transactions,
-            pd.Timestamp("2025-06-01"),
-            app_activity=app_activity
-        )
+def test_prepare_features_missing_column():
+    with pytest.raises(ValueError):
+        prepare_features(pd.DataFrame({"customer_id": ["CUST0001"]}))
 
 
-def test_future_loyalty_data_raises_error():
-    import pandas as pd
-    import pytest
-    from features.features import calculate_basic_features
+def test_prepare_features_preserves_original_data():
+    data = sample_data()
+    result = prepare_features(data)
 
-    transactions = pd.DataFrame({
-        "purchase_date": pd.to_datetime(["2025-05-01"]),
-        "amount": [500],
-        "discount_used": [0],
-        "category": ["Electronics"]
-    })
+    assert "label_churn" not in result.columns
+    assert len(result) == len(data)
 
-    loyalty_points = pd.DataFrame({
-        "record_date": pd.to_datetime(["2025-07-01"]),
-        "loyalty_points_balance": [100]
-    })
 
-    with pytest.raises(ValueError, match="Future-dated data"):
-        calculate_basic_features(
-            transactions,
-            pd.Timestamp("2025-06-01"),
-            loyalty_points=loyalty_points
-        )
+def test_prepare_features_returns_copy():
+    data = sample_data(0)
+    assert prepare_features(data) is not data
+
+
+# Batch generator tests
+
+def test_generate_customer_batches():
+    data = sample_data(5)
+    batches = list(generate_customer_batches(data, batch_size=2))
+
+    assert [len(batch) for batch in batches] == [2, 2, 1]
+
+
+def test_batch_generator_preserves_all_customers():
+    data = sample_data(5)
+    batches = list(generate_customer_batches(data, batch_size=2))
+
+    customer_ids = [
+        customer
+        for batch in batches
+        for customer in batch["customer_id"]
+    ]
+
+    assert customer_ids == data["customer_id"].tolist()
+
+
+def test_batch_generator_with_empty_data():
+    data = sample_data(0)
+    batches = list(generate_customer_batches(data, batch_size=2))
+
+    assert batches == []

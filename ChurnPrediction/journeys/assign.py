@@ -1,52 +1,50 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date
 from typing import Optional
-import random
+import pandas as pd
+from config import CONTROL_PCT, RANDOM_SEED
 
 @dataclass
 class JourneyAssignment:
-    campaign_id: str
+    """Store a customer's retention journey assignment."""
+
     customer_id: str
     group: str
     offer_code: Optional[str]
-    entered_at: datetime
-    retained_90d: Optional[int]
-    reminder_allowed: bool = False
+    entered_at: date
     retained_90d: Optional[int]
 
-def assign_control_group(
-    eligible_customers,
-    campaign_id,
-    entered_at,
-    control_pct=20,
-    offer_code="RETENTION_OFFER",
-    random_seed=42
-):
-    if not 10 <= control_pct <= 50:
-        raise ValueError("Control percentage must be between 10 and 50")
 
-    customers = eligible_customers.to_dict("records")
+def assign_customer_groups(data: pd.DataFrame) -> pd.DataFrame:
+    """Assign eligible customers to treatment and control groups."""
 
-    rng = random.Random(random_seed)
-    rng.shuffle(customers)
+    result = data.copy()
+    result["group"] = "Not Eligible"
+    eligible_indices = result.index[
+        result["journey_eligible"]
+    ]
 
-    control_count = round(len(customers) * control_pct / 100)
+    eligible_count = len(eligible_indices)
 
-    assignments = []
-
-    for index, customer in enumerate(customers):
-        is_control = index < control_count
-
-        assignment = JourneyAssignment(
-            campaign_id=campaign_id,
-            customer_id=customer["customer_id"],
-            group="control" if is_control else "treatment",
-            offer_code=None if is_control else offer_code,
-            reminder_allowed=not is_control,
-            entered_at=entered_at,
-            retained_90d=None
+    if eligible_count >= 2 and CONTROL_PCT > 0:
+        control_count = round(
+            eligible_count * CONTROL_PCT / 100
         )
 
-        assignments.append(assignment)
+        control_count = max(1, control_count)
+        control_count = min(control_count, eligible_count - 1)
 
-    return assignments
+        control_indices = result.loc[
+            eligible_indices
+        ].sample(
+            n=control_count,
+            random_state=RANDOM_SEED
+        ).index
+
+        result.loc[eligible_indices, "group"] = "Treatment"
+        result.loc[control_indices, "group"] = "Control"
+
+    elif eligible_count == 1:
+        result.loc[eligible_indices, "group"] = "Treatment"
+
+    return result

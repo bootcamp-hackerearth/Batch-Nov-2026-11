@@ -1,26 +1,59 @@
 import pandas as pd
+import pytest
+from models.baseline import (
+    predict_baseline,
+    ModelRegistry,
+    ModelPromotionError,
+    promote_model,
+)
 
-from models.baseline import predict_baseline
-
-
-def test_predict_baseline():
+@pytest.mark.parametrize(
+    "recency, frequency, expected",
+    [
+        (70, 2, 1),
+        (60, 2, 0),
+        (90, 1, 1),
+        (90, 5, 0),
+    ],
+)
+def test_baseline_predictions(recency, frequency, expected):
     data = pd.DataFrame({
-        "customer_id": ["C001", "C002", "C003", "C004"],
-        "recency_days": [75, 30, 90, 60],
-        "frequency_365d": [2, 1, 5, 2]
+        "recency_days": [recency],
+        "frequency_365d": [frequency],
     })
 
     result = predict_baseline(data)
+    assert result.loc[0, "baseline_prediction"] == expected
 
-    assert result["baseline_prediction"].tolist() == [1, 0, 0, 0]
-
-
-def test_original_data_is_not_modified():
+def test_baseline_empty_dataset():
     data = pd.DataFrame({
-        "recency_days": [75],
-        "frequency_365d": [2]
+        "recency_days": [],
+        "frequency_365d": [],
     })
 
-    predict_baseline(data)
+    result = predict_baseline(data)
+    assert result.empty
+    assert "baseline_prediction" in result.columns
 
-    assert "baseline_prediction" not in data.columns
+
+def test_model_promotion_success():
+    candidate = ModelRegistry("Churn Model", "2.0", is_active=False)
+
+    result = promote_model(candidate, 0.50, 0.55)
+
+    assert result.is_active
+    assert result.metrics["top_decile_precision"] == 0.55
+
+
+def test_model_promotion_rejected():
+    candidate = ModelRegistry("Churn Model", "2.0", is_active=False)
+
+    with pytest.raises(ModelPromotionError):
+        promote_model(candidate, 0.50, 0.54)
+
+
+def test_invalid_precision_rejected():
+    candidate = ModelRegistry("Churn Model", "2.0", is_active=False)
+
+    with pytest.raises(ModelPromotionError):
+        promote_model(candidate, 0.50, 1.5)

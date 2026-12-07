@@ -1,50 +1,42 @@
+
+import pandas as pd
 import pytest
-from datetime import date
-from features.label import calculate_churn_label
+
+from features.label import create_churn_labels, DataValidationError
 
 
-def test_customer_is_churned():
-    result = calculate_churn_label(
-        purchase_dates=[date(2025, 1, 10)],
-        snapshot_date=date(2025, 6, 1),
-        data_end_date=date(2025, 9, 1)
-    )
-    assert result == 1
+@pytest.mark.parametrize(
+    "recency, frequency, expected",
+    [
+        (100, 5, 1),
+        (30, 3, 0),
+        (120, 0, 0),
+        (90, 5, 0),
+        (91, 5, 1),
+    ],
+)
+def test_create_churn_labels(recency, frequency, expected):
+    data = pd.DataFrame({
+        "recency_days": [recency],
+        "frequency_365d": [frequency],
+    })
+
+    result = create_churn_labels(data)
+    assert result.loc[0, "label_churn"] == expected
 
 
-def test_customer_is_not_churned():
-    result = calculate_churn_label(
-        purchase_dates=[
-            date(2025, 1, 10),
-            date(2025, 7, 1)
-        ],
-        snapshot_date=date(2025, 6, 1),
-        data_end_date=date(2025, 9, 1)
-    )
-    assert result == 0
+def test_label_preserves_original_data():
+    data = pd.DataFrame({
+        "recency_days": [100],
+        "frequency_365d": [3],
+    })
+
+    result = create_churn_labels(data)
+
+    assert "label_churn" not in data.columns
+    assert result.loc[0, "label_churn"] == 1
 
 
-def test_insufficient_future_data():
-    result = calculate_churn_label(
-        purchase_dates=[date(2025, 1, 10)],
-        snapshot_date=date(2025, 6, 1),
-        data_end_date=date(2025, 7, 1)
-    )
-    assert result is None
-
-
-def test_no_purchase_in_previous_365_days():
-    result = calculate_churn_label(
-        purchase_dates=[],
-        snapshot_date=date(2025, 6, 1),
-        data_end_date=date(2025, 9, 1)
-    )
-    assert result is None
-
-def test_purchase_on_snapshot_date_counts_as_previous_purchase():
-    result = calculate_churn_label(
-        purchase_dates=[date(2025, 6, 1)],
-        snapshot_date=date(2025, 6, 1),
-        data_end_date=date(2025, 9, 1)
-    )
-    assert result == 1
+def test_label_missing_columns():
+    with pytest.raises(DataValidationError):
+        create_churn_labels(pd.DataFrame({"recency_days": [100]}))

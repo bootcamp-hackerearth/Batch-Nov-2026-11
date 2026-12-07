@@ -1,24 +1,40 @@
-def check_offer_cost_guardrail(customers, guardrail_pct=0.08):
-    if guardrail_pct != 0.08:
-        raise ValueError("Offer cost guardrail must be 8%")
+import pandas as pd
+from config import GUARDRAIL_PCT
 
-    expected_value_saved = sum(
-        customer["churn_probability"] * customer["customer_12_month_spend"]
-        for customer in customers
-        if customer["group"] == "treatment"
+class OfferGuardrailError(Exception):
+    """Raised when an offer violates the business cost guardrail."""
+
+def check_offer_guardrail(data: pd.DataFrame) -> pd.DataFrame:
+    """Check whether each offer cost stays within the allowed limit."""
+
+    required_columns = [
+        "risk_score",
+        "twelve_month_spend",
+        "offer_cost",
+    ]
+
+    missing_columns = [
+        column for column in required_columns
+        if column not in data.columns
+    ]
+
+    if missing_columns:
+        raise OfferGuardrailError(
+            f"Missing required columns: {missing_columns}"
+        )
+
+    result = data.copy()
+
+    result["expected_value_saved"] = (
+        result["risk_score"] * result["twelve_month_spend"]
     )
 
-    total_offer_cost = sum(
-        customer["offer_cost"]
-        for customer in customers
-        if customer["group"] == "treatment"
+    result["max_allowed_offer_cost"] = (
+        result["expected_value_saved"] * GUARDRAIL_PCT / 100
     )
 
-    max_allowed_cost = expected_value_saved * guardrail_pct
+    result["offer_approved"] = (
+        result["offer_cost"] <= result["max_allowed_offer_cost"]
+    )
 
-    return {
-        "expected_value_saved": expected_value_saved,
-        "total_offer_cost": total_offer_cost,
-        "max_allowed_cost": max_allowed_cost,
-        "within_guardrail": total_offer_cost <= max_allowed_cost
-    }
+    return result

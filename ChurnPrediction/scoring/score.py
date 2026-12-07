@@ -1,56 +1,64 @@
+from dataclasses import dataclass
+from datetime import date
+from functools import wraps
+from time import perf_counter
 import pandas as pd
-import shap
-from features.features import Score
-from scoring.reasons import generate_top_reasons
 
-def score_active_customers(
-    data,
-    model,
-    feature_columns,
-    score_date,
-    model_version
-):
-    active_customers = data[data["frequency_365d"] >= 1].copy()
+@dataclass
+class Score:
+    """Store a customer's churn risk score and reasons."""
+    customer_id: str
+    score_date: date
+    risk_score: float
+    reason_1: str
+    reason_2: str
+    reason_3: str
+    model_version: str
 
-    if active_customers.empty:
-        return []
+class ScoringError(Exception):
+    """Raised when customer scoring input is invalid."""
 
-    X = active_customers[feature_columns]
+def timing_decorator(func):
+    """Measure and display a function's execution time."""
 
-    probabilities = model.predict_proba(X)[:, 1]
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        start_time = perf_counter()
+        result = func(*args, **kwargs)
+        end_time = perf_counter()
+        print(f"{func.__name__} took {end_time - start_time:.4f} seconds")
+        return result
+    return wrapper
 
-    explainer = shap.TreeExplainer(model)
-    shap_values = explainer.shap_values(X)
+@timing_decorator
+def calculate_risk_score(data: pd.DataFrame) -> pd.DataFrame:
+    """Calculate a rule-based churn risk score."""
 
-    if isinstance(shap_values, list):
-        shap_values = shap_values[-1]
+    required_columns = [
+        "recency_days",
+        "frequency_365d",
+        "email_open_rate_90d",
+        "app_sessions_30d",
+    ]
 
-    if len(shap_values.shape) == 3:
-        shap_values = shap_values[:, :, -1]
+    missing_columns = [
+        column for column in required_columns
+        if column not in data.columns
+    ]
 
-    if isinstance(score_date, pd.Timestamp):
-        score_date = score_date.date()
-
-    scores = []
-
-    for index, (_, customer) in enumerate(active_customers.iterrows()):
-
-        reasons = generate_top_reasons(
-            shap_values[index],
-            customer,
-            feature_columns
+    if missing_columns:
+        raise ScoringError(
+            f"Missing scoring columns: {missing_columns}"
         )
 
-        score = Score(
-            customer_id=customer["customer_id"],
-            score_date=score_date,
-            churn_probability=float(probabilities[index]),
-            reason_1=reasons[0],
-            reason_2=reasons[1],
-            reason_3=reasons[2],
-            model_version=model_version
-        )
+    result = data.copy()
 
-        scores.append(score)
+    result["risk_score"] = (
+        (result["recency_days"] > 60).astype(int) * 0.40
+        + (result["frequency_365d"] <= 2).astype(int) * 0.30
+        + (result["email_open_rate_90d"] < 0.20).astype(int) * 0.15
+        + (result["app_sessions_30d"] < 5).astype(int) * 0.15
+    )
 
-    return scores
+    result["risk_score"] = result["risk_score"].round(2)
+    return result
