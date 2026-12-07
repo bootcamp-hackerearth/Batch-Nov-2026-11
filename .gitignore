@@ -1,13 +1,15 @@
-#Python cache
+# Python cache
 __pycache__/
 *.pyc
+.pytest_cache/
+.mypy_cache/
 
-#Virtual enviornment
+# Virtual environment
 venv/
 .venv/
 
-#Enviornment variables 
+# Environment variables
 .env
 
-#log files
+# Log files
 *.log
