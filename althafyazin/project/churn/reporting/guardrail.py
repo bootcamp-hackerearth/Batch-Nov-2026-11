@@ -1,4 +1,4 @@
-from config import GUARDRAIL_PCT
+from churn.config import GUARDRAIL_PCT
 
 
 def check_offer_cost_guardrail(offer_cost, treated_customers):

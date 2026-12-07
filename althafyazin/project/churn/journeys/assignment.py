@@ -1,6 +1,8 @@
 
 import random
 
+from churn.config import CONTROL_PCT, RANDOM_SEED
+
 
 class JourneyAssignment:
     def __init__(
@@ -24,8 +26,8 @@ def assign_control_group(
     customers,
     campaign_id,
     entered_at,
-    control_pct=20,
-    seed=42
+    control_pct=CONTROL_PCT,
+    seed=RANDOM_SEED
 ):
     if not 10 <= control_pct <= 50:
         raise ValueError("Control percentage must be between 10 and 50")

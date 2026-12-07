@@ -1,9 +1,11 @@
 from datetime import timedelta
 
+from churn.config import ACTIVE_DAYS, CHURN_DAYS
+
 
 def calculate_churn_label(purchase_dates, snapshot_date):
-    past_start = snapshot_date - timedelta(days=365)
-    future_end = snapshot_date + timedelta(days=90)
+    past_start = snapshot_date - timedelta(days=ACTIVE_DAYS)
+    future_end = snapshot_date + timedelta(days=CHURN_DAYS)
 
     past_purchases = [
         date for date in purchase_dates

@@ -1,3 +1,5 @@
+from churn.config import SCORE_THRESHOLD
+
 ELIGIBLE_VALUE_BANDS = {"Gold", "Platinum"}
 
 
@@ -21,7 +23,7 @@ def has_marketing_consent(consent_records, golden_id):
 
 def is_eligible_for_journey(customer, consent_records):
     return (
-        customer["churn_probability"] >= 0.60
+        customer["churn_probability"] >= SCORE_THRESHOLD
         and customer["customer_value_band"] in ELIGIBLE_VALUE_BANDS
         and has_marketing_consent(
             consent_records,

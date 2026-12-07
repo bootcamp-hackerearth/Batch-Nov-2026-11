@@ -1,7 +1,6 @@
 from churn.scoring.score import score_customers
 
 
-# Simulated customer records
 customers = [
     {
         "customer_id": "C001",
