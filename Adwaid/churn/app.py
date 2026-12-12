@@ -1,6 +1,8 @@
 from flask import Flask
 from models.snapshot_feature import SnapshotFeature
 from models.score import Score
+from models.journey_assignment import JourneyAssignment
+from models.model_registry import ModelRegistry
 from config import Config
 from extensions import db
 
