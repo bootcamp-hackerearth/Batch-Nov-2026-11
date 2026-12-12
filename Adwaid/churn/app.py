@@ -1,5 +1,6 @@
 from flask import Flask
-
+from models.snapshot_feature import SnapshotFeature
+from models.score import Score
 from config import Config
 from extensions import db
 
@@ -9,7 +10,6 @@ app.config.from_object(Config)
 
 db.init_app(app)
 
-from models.snapshot_feature import SnapshotFeature
 
 with app.app_context():
     db.create_all()
