@@ -8,6 +8,12 @@ GUARDRAIL_PCT = float(os.getenv("GUARDRAIL_PCT", "0.08"))
 PROMOTION_LIFT = float(os.getenv("PROMOTION_LIFT", "0.02"))
 RANDOM_SEED = int(os.getenv("RANDOM_SEED", "42"))
 
+class Config:
+    SQLALCHEMY_DATABASE_URI = \
+        "mysql+pymysql://root:1234@localhost/churn_db"
+
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+
 if __name__ == "__main__":
     sample_config = {
         "CHURN_DAYS": CHURN_DAYS,
