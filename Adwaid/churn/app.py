@@ -5,6 +5,7 @@ from models.journey_assignment import JourneyAssignment
 from models.model_registry import ModelRegistry
 from config import Config
 from routes.trainingruns import trainingruns_bp
+from routes.metrics import metrics_bp
 from extensions import db
 
 app = Flask(__name__)
@@ -12,7 +13,7 @@ app = Flask(__name__)
 app.config.from_object(Config)
 
 app.register_blueprint(trainingruns_bp)
-
+app.register_blueprint(metrics_bp)
 db.init_app(app)
 
 
