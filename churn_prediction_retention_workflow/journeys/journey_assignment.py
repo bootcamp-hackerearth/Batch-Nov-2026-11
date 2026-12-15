@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
@@ -23,8 +22,6 @@ class JourneyAssignment:
 
 
 def select_offer(reason: str) -> str:
-    """Select an offer based on the customer's top churn reason."""
-
     reason = str(reason).lower()
 
     if "discount" in reason or "price" in reason:
@@ -41,8 +38,8 @@ def assign_journeys(
     customers: pd.DataFrame,
     campaign_id: str,
     entered_at: date,
+    control_pct: int = 20,
 ) -> pd.DataFrame:
-    """Identify eligible customers and assign treatment/control groups."""
 
     required_score_columns = {
         "customer_id",
@@ -64,6 +61,9 @@ def assign_journeys(
         "entered_at",
         "retained_90d",
     ]
+
+    if type(control_pct) is not int or not 10 <= control_pct <= 50:
+        raise ValueError("control_pct must be an integer between 10 and 50.")
 
     if not required_score_columns.issubset(scores.columns):
         raise ValueError("Missing required columns in customer scores.")
@@ -96,32 +96,26 @@ def assign_journeys(
     if eligible.empty:
         return pd.DataFrame(columns=output_columns)
 
-    # Reproducible random assignment using the configured seed.
     rng = np.random.default_rng(RANDOM_SEED)
-
     shuffled_positions = rng.permutation(len(eligible))
 
-    control_count = round(len(eligible) * CONTROL_PCT)
+    control_count = round(len(eligible) * control_pct / 100)
 
     eligible = eligible.reset_index(drop=True)
     eligible["group"] = "treatment"
 
     control_positions = shuffled_positions[:control_count]
-
     eligible.loc[control_positions, "group"] = "control"
 
-    # Select offers only for treatment customers.
     eligible["offer_code"] = None
 
     treatment_mask = eligible["group"] == "treatment"
 
     eligible.loc[treatment_mask, "offer_code"] = (
-        eligible.loc[treatment_mask, "reason_1"]
-        .apply(select_offer)
+        eligible.loc[treatment_mask, "reason_1"].apply(select_offer)
     )
 
     eligible["campaign_id"] = campaign_id
     eligible["entered_at"] = entered_at
     eligible["retained_90d"] = None
-
     return eligible[output_columns].reset_index(drop=True)
