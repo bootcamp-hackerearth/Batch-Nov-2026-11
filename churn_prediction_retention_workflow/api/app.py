@@ -198,6 +198,7 @@ def get_customer_score(customer_id):
     }), 200
 
 
+
 @app.route("/api/v1/campaigns", methods=["POST"])
 def create_campaign():
 
@@ -214,6 +215,9 @@ def create_campaign():
         date.today().isoformat()
     )
     control_pct = payload.get("control_pct", 20)
+    min_probability = payload.get("min_probability", 0.60)
+    bands = payload.get("bands", ["Gold", "Platinum"])
+    seed = payload.get("seed", 42)
 
     if not isinstance(campaign_id, str) or not campaign_id.strip():
         return jsonify({
@@ -269,9 +273,15 @@ def create_campaign():
             campaign_id=campaign_id,
             entered_at=entered_at,
             control_pct=control_pct,
+            min_probability=min_probability,
+            bands=bands,
+            seed=seed,
         )
+
     except ValueError as error:
-        return jsonify({"error": str(error)}), 422
+        return jsonify({
+            "error": str(error)
+        }), 422
 
     records = [
         JourneyAssignmentModel(**record)
@@ -280,6 +290,7 @@ def create_campaign():
 
     try:
         with SessionLocal() as session:
+
             existing_campaign = (
                 session.query(JourneyAssignmentModel)
                 .filter_by(campaign_id=campaign_id)
@@ -296,6 +307,7 @@ def create_campaign():
 
     except Exception:
         app.logger.exception("Campaign creation failed")
+
         return jsonify({
             "error": "Could not create campaign"
         }), 500
@@ -316,6 +328,7 @@ def create_campaign():
         "treatment": treatment,
         "control": control
     }), 201
+
 
 
 @app.route("/api/v1/campaigns/<campaign_id>/uplift", methods=["GET"])

@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
@@ -39,6 +40,9 @@ def assign_journeys(
     campaign_id: str,
     entered_at: date,
     control_pct: int = 20,
+    min_probability: float = SCORE_THRESHOLD,
+    bands: Optional[list] = None,
+    seed: int = RANDOM_SEED,
 ) -> pd.DataFrame:
 
     required_score_columns = {
@@ -65,6 +69,26 @@ def assign_journeys(
     if type(control_pct) is not int or not 10 <= control_pct <= 50:
         raise ValueError("control_pct must be an integer between 10 and 50.")
 
+    if (
+        isinstance(min_probability, bool)
+        or not isinstance(min_probability, (int, float))
+        or not 0 <= min_probability <= 1
+    ):
+        raise ValueError("min_probability must be between 0 and 1.")
+
+    if bands is None:
+        bands = list(ELIGIBLE_VALUE_BANDS)
+
+    if (
+        not isinstance(bands, list)
+        or not bands
+        or not all(isinstance(band, str) for band in bands)
+    ):
+        raise ValueError("bands must be a non-empty list of strings.")
+
+    if type(seed) is not int:
+        raise ValueError("seed must be an integer.")
+
     if not required_score_columns.issubset(scores.columns):
         raise ValueError("Missing required columns in customer scores.")
 
@@ -88,15 +112,15 @@ def assign_journeys(
     )
 
     eligible = merged[
-        (merged["churn_probability"] >= SCORE_THRESHOLD)
-        & (merged["customer_value_band"].isin(ELIGIBLE_VALUE_BANDS))
+        (merged["churn_probability"] >= min_probability)
+        & (merged["customer_value_band"].isin(bands))
         & (merged["marketing_consent"] == True)
     ].copy()
 
     if eligible.empty:
         return pd.DataFrame(columns=output_columns)
 
-    rng = np.random.default_rng(RANDOM_SEED)
+    rng = np.random.default_rng(seed)
     shuffled_positions = rng.permutation(len(eligible))
 
     control_count = round(len(eligible) * control_pct / 100)
@@ -118,4 +142,5 @@ def assign_journeys(
     eligible["campaign_id"] = campaign_id
     eligible["entered_at"] = entered_at
     eligible["retained_90d"] = None
+
     return eligible[output_columns].reset_index(drop=True)
