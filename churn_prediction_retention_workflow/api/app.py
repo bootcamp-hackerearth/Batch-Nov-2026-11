@@ -18,7 +18,10 @@ from journeys.uplift_analysis import (
     measure_90_day_retention,
     calculate_uplift,
 )
-
+from journeys.offer_cost_guardrail import (
+    prepare_treated_customers,
+    evaluate_offer_cost_guardrail,
+)
 
 app = Flask(__name__)
 
@@ -331,6 +334,7 @@ def create_campaign():
 
 
 
+
 @app.route("/api/v1/campaigns/<campaign_id>/uplift", methods=["GET"])
 def get_campaign_uplift(campaign_id):
 
@@ -340,63 +344,91 @@ def get_campaign_uplift(campaign_id):
         project_dir / "data" / "transactions.csv"
     )
 
-    if not transactions_path.exists():
-        return jsonify({
-            "error": "Transaction data not available"
-        }), 500
-
-    with SessionLocal() as session:
-        assignments_db = (
-            session.query(JourneyAssignmentModel)
-            .filter_by(campaign_id=campaign_id)
-            .all()
-        )
-
-    if not assignments_db:
-        return jsonify({
-            "error": "Campaign not found or has no assignments"
-        }), 404
-
-    assignments = pd.DataFrame([
-        {
-            "campaign_id": row.campaign_id,
-            "customer_id": row.customer_id,
-            "group": row.group,
-            "entered_at": row.entered_at,
-        }
-        for row in assignments_db
-    ])
-
-    transactions = pd.read_csv(
-        transactions_path,
-        dtype={"customer_id": str}
+    scores_path = (
+        project_dir / "scoring" / "weekly_customer_scores.csv"
     )
 
+    if not transactions_path.exists() or not scores_path.exists():
+        return jsonify({
+            "error": "Required uplift data files are missing"
+        }), 500
+
     try:
+        with SessionLocal() as session:
+            assignments_db = (
+                session.query(JourneyAssignmentModel)
+                .filter_by(campaign_id=campaign_id)
+                .all()
+            )
+
+        if not assignments_db:
+            return jsonify({
+                "error": "Campaign not found"
+            }), 404
+
+        assignments = pd.DataFrame([
+            {
+                "campaign_id": row.campaign_id,
+                "customer_id": row.customer_id,
+                "group": row.group,
+                "entered_at": row.entered_at,
+            }
+            for row in assignments_db
+        ])
+
+        transactions = pd.read_csv(
+            transactions_path,
+            dtype={"customer_id": str}
+        )
+
+        scores = pd.read_csv(
+            scores_path,
+            dtype={"customer_id": str}
+        )
+
         measured_assignments = measure_90_day_retention(
             assignments=assignments,
             transactions=transactions,
         )
 
-        report = calculate_uplift(measured_assignments)
+        uplift_report = calculate_uplift(measured_assignments)
+
+        treated_customers = prepare_treated_customers(
+            assignments=assignments,
+            scores=scores,
+            transactions=transactions,
+        )
+
+        expected_value_saved = float(
+            (
+                treated_customers["churn_probability"]
+                * treated_customers["customer_12_month_spend"]
+            ).sum()
+        )
+
+        return jsonify({
+            "campaign_id": campaign_id,
+            "treatment_rate": uplift_report["treatment_retention_rate"],
+            "control_rate": uplift_report["control_retention_rate"],
+            "uplift": uplift_report["uplift"],
+            "ci_low": uplift_report["ci_low"],
+            "ci_high": uplift_report["ci_high"],
+            "offer_cost": None,
+            "value_saved": expected_value_saved,
+            "guardrail_ok": None,
+        }), 200
 
     except ValueError as error:
         return jsonify({
             "error": str(error)
         }), 422
 
-    return jsonify({
-        "campaign_id": campaign_id,
-        "treatment_rate": report["treatment_retention_rate"],
-        "control_rate": report["control_retention_rate"],
-        "uplift": report["uplift"],
-        "ci_low": report["ci_low"],
-        "ci_high": report["ci_high"],
-        "offer_cost": None,
-        "value_saved": None,
-        "guardrail_ok": None,
-    }), 200
+    except Exception:
+        app.logger.exception(
+            "Campaign uplift calculation failed for %s",
+            campaign_id
+        )
 
-
-if __name__ == "__main__":
-    app.run(debug=False)
+        return jsonify({
+            "error": "Could not calculate campaign uplift"
+        }), 500
