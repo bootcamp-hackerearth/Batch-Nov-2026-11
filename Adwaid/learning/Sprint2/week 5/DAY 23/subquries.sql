@@ -1,4 +1,4 @@
-USE library_db;
+booksbook_idtitlepublished_yearIndexesUSE library_db;
 
 -- Query 1: Books with price above average
 SELECT * FROM books WHERE price > (SELECT AVG(price) FROM books);
