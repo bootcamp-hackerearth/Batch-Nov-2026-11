@@ -1,29 +1,61 @@
 
+import os
 import uuid
 import threading
+
 from datetime import date
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
+
+from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 
-from models.training_service import train_model
+from extensions import db, migrate
+
+from database import (
+    snapshot_feature_model,
+    score_model,
+    journey_assignment_model,
+    model_registry_model,
+)
+
 from database.connection import SessionLocal
 from database.model_registry_model import ModelRegistryModel
 from database.journey_assignment_model import JourneyAssignmentModel
 
+from models.training_service import train_model
+
 from journeys.journey_assignment import assign_journeys
+
 from journeys.uplift_analysis import (
     measure_90_day_retention,
     calculate_uplift,
 )
+
 from journeys.offer_cost_guardrail import (
     prepare_treated_customers,
     evaluate_offer_cost_guardrail,
 )
 
+
+# Load environment variables
+load_dotenv()
+
+
+# Initialize Flask application
 app = Flask(__name__)
+
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+
+# Initialize database and migrations
+db.init_app(app)
+migrate.init_app(app, db)
+
 
 training_lock = threading.Lock()
 active_run_id = None
@@ -163,6 +195,7 @@ def latest_model_metrics():
 def get_customer_score(customer_id):
 
     project_dir = Path(__file__).resolve().parents[1]
+
     scores_path = (
         project_dir / "scoring" / "weekly_customer_scores.csv"
     )
@@ -201,7 +234,6 @@ def get_customer_score(customer_id):
     }), 200
 
 
-
 @app.route("/api/v1/campaigns", methods=["POST"])
 def create_campaign():
 
@@ -213,10 +245,12 @@ def create_campaign():
         }), 400
 
     campaign_id = payload.get("campaign_id")
+
     entered_at = payload.get(
         "entered_at",
         date.today().isoformat()
     )
+
     control_pct = payload.get("control_pct", 20)
     min_probability = payload.get("min_probability", 0.60)
     bands = payload.get("bands", ["Gold", "Platinum"])
@@ -331,8 +365,6 @@ def create_campaign():
         "treatment": treatment,
         "control": control
     }), 201
-
-
 
 
 @app.route("/api/v1/campaigns/<campaign_id>/uplift", methods=["GET"])

@@ -1,0 +1,93 @@
+
+{
+  "info": {
+    "name": "Customer Churn Prediction API",
+    "description": "Postman collection for the Customer Churn Prediction and Retention Workflow API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "customer_id",
+      "value": "C1001"
+    },
+    {
+      "key": "campaign_id",
+      "value": "CAMPAIGN_001"
+    }
+  ],
+  "item": [
+    {
+      "name": "Home",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/"
+      }
+    },
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/health"
+      }
+    },
+    {
+      "name": "Create Training Run",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"train_end\": \"2026-06-30\",\n  \"valid_months\": 2,\n  \"test_months\": 2\n}"
+        },
+        "url": "{{base_url}}/api/v1/training-runs"
+      }
+    },
+    {
+      "name": "Latest Model Metrics",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/models/latest/metrics"
+      }
+    },
+    {
+      "name": "Get Customer Score",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/customers/{{customer_id}}/score"
+      }
+    },
+    {
+      "name": "Create Campaign",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"campaign_id\": \"CAMPAIGN_001\",\n  \"entered_at\": \"2026-06-30\",\n  \"control_pct\": 20,\n  \"min_probability\": 0.6,\n  \"bands\": [\"Gold\", \"Platinum\"],\n  \"seed\": 42\n}"
+        },
+        "url": "{{base_url}}/api/v1/campaigns"
+      }
+    },
+    {
+      "name": "Get Campaign Uplift",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/campaigns/{{campaign_id}}/uplift"
+      }
+    }
+  ]
+}
