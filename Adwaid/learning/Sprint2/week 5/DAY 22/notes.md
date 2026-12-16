@@ -163,12 +163,3 @@ They help combine customer scores, campaign assignments and other related data f
 - `IS NULL`: useful for finding unmatched rows after an outer join.
 - `JOIN + GROUP BY`: useful for per-member or per-campaign summaries.
 
-## S2-T19 Checklist
-- [x] JOIN definition and purpose
-- [x] INNER JOIN, LEFT JOIN, RIGHT JOIN
-- [x] SELF JOIN and multi-table JOIN
-- [x] Examples with explanations
-- [x] Practical RET-CP-05 example
-- [x] Viva questions and quick revision
-
-**Next task:** S2-T20 requires `joins.sql` containing loan details, members without loans, same-author book pairs, and a four-table report.
