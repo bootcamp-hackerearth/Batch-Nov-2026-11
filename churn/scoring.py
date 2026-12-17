@@ -1,41 +1,73 @@
+
 """PY-03: Customer Churn Scoring & Reason Generation (F-05, BR-01)."""
 
 
 def score_customers(
     snapshot_features: list[dict], score_date: str, model_version: str = "lgbm_v1.0"
 ) -> list[dict]:
-    """Score active customers with churn probability and 3 human-readable reasons.
+    """Score active customers and generate their top 3 churn reasons."""
 
-    Inputs:
-        snapshot_features: List of F-02 feature dicts (each must include `customer_id`,
-            `frequency_365d`, `recency_days`, `share_discount_orders_90d`, `categories_bought_365d`,
-            `email_open_rate_90d`, `app_sessions_30d`).
-        score_date: Scoring run date (YYYY-MM-DD).
-        model_version: Model identifier string.
+    scores = []
 
-    Returns:
-        List of score dicts for active customers (`frequency_365d >= 1`), each with keys:
-        `customer_id`, `score_date`, `churn_probability` (float in [0.0, 1.0]),
-        `reasons` (list of 3 non-empty text strings), `top_reason_category`
-        ('price' | 'category' | 'recency'), `model_version`.
-    """
-    # TODO (PY-03):
-    # 1. Filter to active customers where `row["frequency_365d"] >= 1` (F-05).
-    # 2. Compute deterministic `churn_probability` clamped to [0.0, 1.0] from feature signals.
-    # 3. Derive 3 ranked text `reasons` and set `top_reason_category` ('price', 'category', or 'recency').
-    # 4. Return list of score dicts matching the locked schema.
-    return [
-        {
-            "customer_id": row["customer_id"],
-            "score_date": score_date,
-            "churn_probability": 0.75,
-            "reasons": [
-                "Placeholder reason 1",
-                "Placeholder reason 2",
-                "Placeholder reason 3",
-            ],
-            "top_reason_category": "recency",
-            "model_version": model_version,
-        }
-        for row in snapshot_features
-    ]
+    for row in snapshot_features:
+
+        # Skip inactive customers
+        if row["frequency_365d"] < 1:
+            continue
+
+        # Calculate individual risk contributions
+        risks = [
+            (
+                min(row["recency_days"] / 180, 1) * 0.30,
+                f"No purchase in {row['recency_days']} days",
+            ),
+            (
+                max(0, (5 - row["frequency_365d"]) / 5) * 0.20,
+                f"Low purchase frequency ({row['frequency_365d']} orders in 365 days)",
+            ),
+            (
+                row["share_discount_orders_90d"] * 0.15,
+                f"High dependence on discounts ({row['share_discount_orders_90d']:.0%} discounted orders)",
+            ),
+            (
+                (1 - row["email_open_rate_90d"]) * 0.10,
+                f"Low email engagement ({row['email_open_rate_90d']:.0%} open rate)",
+            ),
+            (
+                max(0, 1 - row["app_sessions_30d"] / 10) * 0.15,
+                f"Low app engagement ({row['app_sessions_30d']} sessions in 30 days)",
+            ),
+            (
+                max(0, (3 - row["categories_bought_365d"]) / 3) * 0.10,
+                f"Limited category interest ({row['categories_bought_365d']} categories purchased)",
+            ),
+        ]
+
+        # Calculate probability
+        churn_probability = sum(risk[0] for risk in risks)
+        churn_probability = round(max(0.0, min(1.0, churn_probability)), 4)
+
+        # Select the three highest risk reasons
+        ranked_risks = sorted(risks, key=lambda item: item[0], reverse=True)
+        reasons = [reason for _, reason in ranked_risks[:3]]
+
+        # Select the top reason category
+        if row["share_discount_orders_90d"] >= 0.50:
+            top_reason_category = "price"
+        elif row["categories_bought_365d"] <= 1:
+            top_reason_category = "category"
+        else:
+            top_reason_category = "recency"
+
+        scores.append(
+            {
+                "customer_id": row["customer_id"],
+                "score_date": score_date,
+                "churn_probability": churn_probability,
+                "reasons": reasons,
+                "top_reason_category": top_reason_category,
+                "model_version": model_version,
+            }
+        )
+
+    return scores
