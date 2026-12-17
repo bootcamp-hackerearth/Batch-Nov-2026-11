@@ -4,22 +4,16 @@ import math
 
 from churn.config import GUARDRAIL_PCT
 
-
 def calculate_uplift_report(
     retained_treatment: int, n_treatment: int, retained_control: int, n_control: int
 ) -> dict:
-    """Compute retention uplift and 95% confidence interval using a two-proportion z-test (F-08, T-07).
-
-    Inputs:
-        retained_treatment: Number of retained customers in treatment group.
-        n_treatment: Total customers in treatment group (> 0).
-        retained_control: Number of retained customers in control group.
-        n_control: Total customers in control group (> 0).
-
-    Returns:
-        Dict with keys: `treatment_rate` (float), `control_rate` (float), `uplift` (float),
-        `pooled_p` (float), `se` (float), `ci_low` (float), `ci_high` (float).
-    """
+     treatment_rate = retained_treatment / n_treatment
+     control_rate = retained_control / n_control
+     uplift = treatment_rate - control_rate
+     pooled_p = (retained_treatment + retained_control) / (n_treatment + n_control)
+     se = math.sqrt(pooled_p * (1 - pooled_p) * (1 / n_treatment + 1 / n_control))
+     ci_low = uplift - 1.96 * se
+     ci_high = uplift + 1.96 * se
     # TODO (PY-05):
     # 1. Validate `n_treatment > 0` and `n_control > 0`.
     # 2. Compute `treatment_rate`, `control_rate`, `uplift = treatment_rate - control_rate`.
