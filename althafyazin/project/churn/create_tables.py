@@ -6,6 +6,7 @@ from sqlalchemy import URL
 
 from churn.extensions import db
 from churn.models.snapshot_feature import SnapshotFeatureModel
+from churn.models.score import ScoreModel
 
 
 app = Flask(__name__)
