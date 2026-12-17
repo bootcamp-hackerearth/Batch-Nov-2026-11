@@ -23,7 +23,6 @@ def test_predict_baseline_churn(recency_days, frequency_365d, expected):
         "recency_days": recency_days,
         "frequency_365d": frequency_365d,
     }
-
     assert predict_baseline_churn(feature_row) is expected
 
 
@@ -31,42 +30,42 @@ def test_predict_baseline_churn(recency_days, frequency_365d, expected):
 
 def test_model_promoted_at_exact_threshold():
     result = evaluate_promotion_gate(0.55, 0.50)
-
     assert result["promoted"] is True
     assert result["lift_ratio"] == 1.1
 
 
 def test_model_promoted_above_threshold():
     result = evaluate_promotion_gate(0.60, 0.50)
-
     assert result["promoted"] is True
     assert result["lift_ratio"] == 1.2
 
 
 def test_model_not_promoted_below_threshold():
     result = evaluate_promotion_gate(0.54, 0.50)
-
     assert result["promoted"] is False
     assert result["lift_ratio"] == 1.08
 
 
-def test_zero_baseline_precision():
-    result = evaluate_promotion_gate(0.60, 0.0)
+@pytest.mark.parametrize("baseline_precision", [0.0, -0.10])
+def test_invalid_baseline_precision(baseline_precision):
+    with pytest.raises(ValueError):
+        evaluate_promotion_gate(0.60, baseline_precision)
 
+
+def test_acceptance_example_promoted():
+    result = evaluate_promotion_gate(0.31, 0.28)
+    assert result["lift_ratio"] == 1.1071
+    assert result["promoted"] is True
+
+
+def test_acceptance_example_not_promoted():
+    result = evaluate_promotion_gate(0.29, 0.28)
+    assert result["lift_ratio"] == 1.0357
     assert result["promoted"] is False
-    assert result["lift_ratio"] == 0.0
-
-
-def test_negative_baseline_precision():
-    result = evaluate_promotion_gate(0.60, -0.10)
-
-    assert result["promoted"] is False
-    assert result["lift_ratio"] == 0.0
 
 
 def test_promotion_result_contains_required_keys():
     result = evaluate_promotion_gate(0.60, 0.50)
-
     assert set(result.keys()) == {
         "promoted",
         "lift_ratio",

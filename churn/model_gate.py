@@ -12,14 +12,16 @@ def predict_baseline_churn(feature_row: dict) -> bool:
 
 
 def evaluate_promotion_gate(model_precision: float, baseline_precision: float) -> dict:
-    """Evaluate whether a candidate model beats the baseline by >= PROMOTION_LIFT."""
+    """Evaluate whether a candidate model beats the baseline by PROMOTION_LIFT.
 
+    Raises:
+        ValueError: If baseline_precision is zero or negative.
+    """
     if baseline_precision <= 0:
-        lift_ratio = 0.0
-        promoted = False
-    else:
-        lift_ratio = round(model_precision / baseline_precision, 4)
-        promoted = model_precision >= PROMOTION_LIFT * baseline_precision
+        raise ValueError("baseline_precision must be greater than 0")
+
+    lift_ratio = round(model_precision / baseline_precision, 4)
+    promoted = model_precision >= PROMOTION_LIFT * baseline_precision
 
     return {
         "promoted": promoted,
