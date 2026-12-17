@@ -7,6 +7,8 @@ from sqlalchemy import URL
 from churn.extensions import db
 from churn.models.snapshot_feature import SnapshotFeatureModel
 from churn.models.score import ScoreModel
+from churn.models.journey_assignment import JourneyAssignmentModel
+from churn.models.model_registry import ModelRegistryModel
 
 
 app = Flask(__name__)
