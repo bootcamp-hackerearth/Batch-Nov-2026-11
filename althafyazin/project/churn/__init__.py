@@ -31,9 +31,22 @@ def create_app(test_config=None):
     db.init_app(app)
 
     from churn.api.training_runs import training_runs_bp
+    from churn.api.customer_scores import customer_scores_bp
+    from churn.api.model_metrics import model_metrics_bp
 
     app.register_blueprint(
         training_runs_bp,
+        url_prefix="/api/v1"
+    )
+
+    app.register_blueprint(
+    customer_scores_bp,
+    url_prefix="/api/v1"
+    )
+
+
+    app.register_blueprint(
+        model_metrics_bp,
         url_prefix="/api/v1"
     )
 

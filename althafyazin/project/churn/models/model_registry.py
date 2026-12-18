@@ -24,6 +24,10 @@ class ModelRegistryModel(db.Model):
         db.Numeric(5, 4)
     )
 
+    baseline_precision_top_decile = db.Column(
+        db.Numeric(5, 4)
+    )
+
     features = db.Column(
         db.JSON
     )
