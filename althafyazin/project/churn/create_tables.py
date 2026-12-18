@@ -10,6 +10,7 @@ from churn.models.training_run import (
     TrainingRunModel,
     TrainingRunGuardModel
 )
+from churn.models.customer_profile import CustomerProfileModel
 
 
 app = create_app()

@@ -1,280 +1,303 @@
 
-from churn.journeys.eligibility import is_eligible_for_journey
-from churn.journeys.assignment import assign_control_group
-from churn.journeys.eligibility import has_marketing_consent
 import pytest
+
+from churn.journeys.eligibility import is_eligible_for_journey
+from churn.journeys.assignment import (
+    select_offer_code,
+    create_campaign_assignments
+)
+
+
+# --------------------------------------------------
 # F-06: Journey Eligibility
+# --------------------------------------------------
 
 def test_gold_customer_with_high_churn_probability_is_eligible():
-    customer = {
-        "golden_id": "C001",
+    score = {
+        "customer_id": "C001",
         "churn_probability": 0.75,
-        "customer_value_band": "Gold"
+        "top_reason_category": "price"
     }
-    consent_records = [
-        {
-            "golden_id": "C001",
-            "purpose": "marketing",
-            "granted": True,
-            "changed_at": "2026-11-15"
-        }
-    ]
 
-    assert is_eligible_for_journey(customer, consent_records) is True
+    customer = {
+        "customer_id": "C001",
+        "value_band": "Gold",
+        "opted_out": False
+    }
+
+    assert is_eligible_for_journey(score, customer) is True
 
 
 def test_silver_customer_is_not_eligible():
-    customer = {
-        "golden_id": "C001",
-        "churn_probability": 0.80,
-        "customer_value_band": "Silver"
+    score = {
+        "customer_id": "C001",
+        "churn_probability": 0.80
     }
-    consent_records = [
-        {
-            "golden_id": "C001",
-            "purpose": "marketing",
-            "granted": True,
-            "changed_at": "2026-11-15"
-        }
-    ]
 
-    assert is_eligible_for_journey(customer, consent_records) is False
+    customer = {
+        "customer_id": "C001",
+        "value_band": "Silver",
+        "opted_out": False
+    }
+
+    assert is_eligible_for_journey(score, customer) is False
 
 
 def test_low_churn_probability_is_not_eligible():
-    customer = {
-        "golden_id": "C001",
-        "churn_probability": 0.45,
-        "customer_value_band": "Platinum"
+    score = {
+        "customer_id": "C001",
+        "churn_probability": 0.45
     }
-    consent_records = [
-        {
-            "golden_id": "C001",
-            "purpose": "marketing",
-            "granted": True,
-            "changed_at": "2026-11-15"
-        }
-    ]
 
-    assert is_eligible_for_journey(customer, consent_records) is False
+    customer = {
+        "customer_id": "C001",
+        "value_band": "Platinum",
+        "opted_out": False
+    }
+
+    assert is_eligible_for_journey(score, customer) is False
 
 
 def test_platinum_customer_at_threshold_is_eligible():
-    customer = {
-        "golden_id": "C001",
-        "churn_probability": 0.60,
-        "customer_value_band": "Platinum"
+    score = {
+        "customer_id": "C001",
+        "churn_probability": 0.60
     }
-    consent_records = [
-        {
-            "golden_id": "C001",
-            "purpose": "marketing",
-            "granted": True,
-            "changed_at": "2026-11-15"
-        }
-    ]
 
-    assert is_eligible_for_journey(customer, consent_records) is True
-
-
-# R-07: Marketing Consent
-
-def test_customer_without_marketing_consent_is_not_eligible():
     customer = {
-        "golden_id": "C001",
-        "churn_probability": 0.85,
-        "customer_value_band": "Gold"
+        "customer_id": "C001",
+        "value_band": "Platinum",
+        "opted_out": False
     }
-    consent_records = [
-        {
-            "golden_id": "C001",
-            "purpose": "marketing",
-            "granted": False,
-            "changed_at": "2026-11-15"
-        }
-    ]
 
-    assert is_eligible_for_journey(customer, consent_records) is False
+    assert is_eligible_for_journey(score, customer) is True
 
 
-def test_customer_with_other_consent_purpose_is_not_eligible():
+def test_opted_out_customer_is_not_eligible():
+    score = {
+        "customer_id": "C001",
+        "churn_probability": 0.85
+    }
+
     customer = {
-        "golden_id": "C001",
-        "churn_probability": 0.85,
-        "customer_value_band": "Gold"
+        "customer_id": "C001",
+        "value_band": "Gold",
+        "opted_out": True
     }
-    consent_records = [
-        {
-            "golden_id": "C001",
-            "purpose": "analytics",
-            "granted": True,
-            "changed_at": "2026-11-15"
-        }
-    ]
 
-    assert is_eligible_for_journey(customer, consent_records) is False
+    assert is_eligible_for_journey(score, customer) is False
 
 
+def test_custom_min_probability_is_respected():
+    score = {
+        "customer_id": "C001",
+        "churn_probability": 0.70
+    }
+
+    customer = {
+        "customer_id": "C001",
+        "value_band": "Gold",
+        "opted_out": False
+    }
+
+    assert is_eligible_for_journey(
+        score,
+        customer,
+        min_probability=0.80
+    ) is False
 
 
+# --------------------------------------------------
+# F-07: Offer Selection
+# --------------------------------------------------
 
-# F-07: Control Group Assignment
+def test_price_reason_selects_discount_offer():
+    assert select_offer_code("price") == "DISCOUNT_10"
+
+
+def test_category_reason_selects_category_offer():
+    assert select_offer_code("category") == "CATEGORY_REC"
+
+
+def test_recency_reason_selects_reminder_offer():
+    assert select_offer_code("recency") == "REMINDER_VIP"
+
+
+def test_invalid_reason_raises_error():
+    with pytest.raises(ValueError):
+        select_offer_code("unknown")
+
+
+# --------------------------------------------------
+# F-07: Campaign Assignment
+# --------------------------------------------------
+
+def create_test_data():
+    scores = []
+    customers = []
+
+    for i in range(1, 101):
+        customer_id = f"C{i:03d}"
+
+        scores.append({
+            "customer_id": customer_id,
+            "churn_probability": 0.75,
+            "top_reason_category": "price"
+        })
+
+        customers.append({
+            "customer_id": customer_id,
+            "value_band": "Gold",
+            "opted_out": False
+        })
+
+    return scores, customers
+
 
 def test_control_group_percentage():
-    customers = [
-        {"customer_id": f"C{i}", "offer_code": "DISCOUNT10"}
-        for i in range(1, 101)
-    ]
+    scores, customers = create_test_data()
 
-    result = assign_control_group(
+    result = create_campaign_assignments(
+        scores,
         customers,
-        campaign_id="CMP001",
-        entered_at="2026-12-03"
+        campaign_id="CMP001"
     )
 
-    control = [c for c in result if c.group == "control"]
-    treatment = [c for c in result if c.group == "treatment"]
-
-    assert len(control) == 20
-    assert len(treatment) == 80
+    assert result["eligible"] == 100
+    assert result["control"] == 20
+    assert result["treatment"] == 80
 
 
 def test_control_group_receives_no_offer():
-    customers = [
-        {"customer_id": f"C{i}", "offer_code": "DISCOUNT10"}
-        for i in range(1, 11)
-    ]
+    scores, customers = create_test_data()
 
-    result = assign_control_group(
+    result = create_campaign_assignments(
+        scores,
         customers,
-        campaign_id="CMP001",
-        entered_at="2026-12-03"
+        campaign_id="CMP001"
     )
 
-    for assignment in result:
-        if assignment.group == "control":
-            assert assignment.offer_code is None
-        else:
-            assert assignment.offer_code == "DISCOUNT10"
+    for assignment in result["assignments"]:
+        if assignment["group"] == "control":
+            assert assignment["offer_code"] is None
+
+
+def test_treatment_group_receives_correct_offer():
+    scores, customers = create_test_data()
+
+    result = create_campaign_assignments(
+        scores,
+        customers,
+        campaign_id="CMP001"
+    )
+
+    treatment = [
+        assignment
+        for assignment in result["assignments"]
+        if assignment["group"] == "treatment"
+    ]
+
+    assert len(treatment) == 80
+
+    assert all(
+        assignment["offer_code"] == "DISCOUNT_10"
+        for assignment in treatment
+    )
 
 
 def test_assignment_is_reproducible():
-    customers = [
-        {"customer_id": f"C{i}", "offer_code": "DISCOUNT10"}
-        for i in range(1, 11)
-    ]
+    scores, customers = create_test_data()
 
-    first = assign_control_group(
+    first = create_campaign_assignments(
+        scores,
         customers,
         campaign_id="CMP001",
-        entered_at="2026-12-03",
         seed=42
     )
 
-    second = assign_control_group(
+    second = create_campaign_assignments(
+        scores,
         customers,
         campaign_id="CMP001",
-        entered_at="2026-12-03",
         seed=42
     )
 
-    first_result = [
-        (a.customer_id, a.group, a.offer_code)
-        for a in first
-    ]
-
-    second_result = [
-        (a.customer_id, a.group, a.offer_code)
-        for a in second
-    ]
-
-    assert first_result == second_result
+    assert first["assignments"] == second["assignments"]
 
 
+def test_opted_out_customer_is_excluded():
+    scores, customers = create_test_data()
+
+    customers[0]["opted_out"] = True
+
+    result = create_campaign_assignments(
+        scores,
+        customers,
+        campaign_id="CMP001"
+    )
+
+    assert result["eligible"] == 99
 
 
+def test_customer_without_matching_profile_is_excluded():
+    scores, customers = create_test_data()
 
+    customers.pop(0)
 
-def test_latest_marketing_consent_is_used():
-    records = [
-        {
-            "golden_id": "C001",
-            "purpose": "marketing",
-            "granted": True,
-            "changed_at": "2026-10-01"
-        },
-        {
-            "golden_id": "C001",
-            "purpose": "marketing",
-            "granted": False,
-            "changed_at": "2026-11-15"
-        }
-    ]
+    result = create_campaign_assignments(
+        scores,
+        customers,
+        campaign_id="CMP001"
+    )
 
-    assert has_marketing_consent(records, "C001") is False
-
-
-def test_no_marketing_consent_returns_false():
-    records = [
-        {
-            "golden_id": "C001",
-            "purpose": "analytics",
-            "granted": True,
-            "changed_at": "2026-11-15"
-        }
-    ]
-
-    assert has_marketing_consent(records, "C001") is False
+    assert result["eligible"] == 99
 
 
 def test_assignment_stores_campaign_details():
-    customers = [
-        {"customer_id": "C001", "offer_code": "DISCOUNT10"}
-    ]
+    scores = [{
+        "customer_id": "C001",
+        "churn_probability": 0.90,
+        "top_reason_category": "recency"
+    }]
 
-    result = assign_control_group(
+    customers = [{
+        "customer_id": "C001",
+        "value_band": "Platinum",
+        "opted_out": False
+    }]
+
+    result = create_campaign_assignments(
+        scores,
         customers,
         campaign_id="CMP001",
-        entered_at="2026-12-03"
-    )
-
-    assignment = result[0]
-
-    assert assignment.campaign_id == "CMP001"
-    assert assignment.customer_id == "C001"
-    assert assignment.entered_at == "2026-12-03"
-    assert assignment.retained_90d is None
-
-
-
-def test_treatment_customer_without_offer_code():
-    customers = [
-        {"customer_id": f"C{i}"}
-        for i in range(1, 11)
-    ]
-
-    assignments = assign_control_group(
-        customers,
-        campaign_id="CAMP-02",
-        entered_at="2026-12-04",
         control_pct=10,
-        seed=42
+        seed=42,
+        entered_at="2026-12-04"
     )
 
-    treatment_assignments = [
-        a for a in assignments if a.group == "treatment"
-    ]
+    assignment = result["assignments"][0]
 
-    assert len(treatment_assignments) == 9
-    assert all(a.offer_code is None for a in treatment_assignments)
+    assert result["campaign_id"] == "CMP001"
+    assert assignment["customer_id"] == "C001"
+    assert assignment["entered_at"] == "2026-12-04"
+    assert assignment["retained_90d"] is None
 
 
-@pytest.mark.parametrize("control_pct", [9, 51, 0, 100])
+# --------------------------------------------------
+# R-05 / R-07: Validation and Control Rules
+# --------------------------------------------------
+
+@pytest.mark.parametrize("control_pct", [5, 9, 51, 100, 0])
 def test_invalid_control_percentage_raises_error(control_pct):
-    with pytest.raises(ValueError):
-        assign_control_group(
-            customers=[{"customer_id": "C001"}],
-            campaign_id="CAMP-03",
-            entered_at="2026-12-04",
+    scores, customers = create_test_data()
+
+    with pytest.raises(
+        ValueError,
+        match="control_pct must be between 10 and 50"
+    ):
+        create_campaign_assignments(
+            scores,
+            customers,
+            campaign_id="CMP001",
             control_pct=control_pct
         )

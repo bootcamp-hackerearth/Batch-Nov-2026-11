@@ -29,3 +29,8 @@ class ScoreModel(db.Model):
     reason_1 = db.Column(db.Text)
     reason_2 = db.Column(db.Text)
     reason_3 = db.Column(db.Text)
+
+    top_reason_category = db.Column(
+        db.String(20),
+        nullable=True
+    )
