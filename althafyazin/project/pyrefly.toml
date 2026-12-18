@@ -1,0 +1,6 @@
+python-interpreter-path = 'C:\Users\altha\AppData\Local\Python\pythoncore-3.15-64\python.exe'
+
+[errors]
+# Flask-SQLAlchemy's dynamic db.Model.__init__ accepts column kwargs at runtime
+unexpected-keyword = "ignore"
+missing-attribute = "ignore"
