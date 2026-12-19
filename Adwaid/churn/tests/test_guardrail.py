@@ -1,4 +1,4 @@
-from reporting.guardrail import check_guardrail
+from Adwaid.churn.reporting.guardrail import check_guardrail
 
 
 def test_t08_guardrail_fails():

@@ -1,5 +1,5 @@
 import pytest
-from reporting.uplift import calculate_uplift
+from Adwaid.churn.reporting.uplift import calculate_uplift
 
 
 def test_t07_uplift_example():

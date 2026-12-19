@@ -1,4 +1,4 @@
-from journeys.eligibility import is_eligible
+from Adwaid.churn.journeys.eligibility import is_eligible
 
 def test_t05_silver_not_eligible():
     assert is_eligible(0.60, "Silver") is False

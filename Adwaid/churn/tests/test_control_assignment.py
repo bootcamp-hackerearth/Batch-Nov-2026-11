@@ -1,4 +1,4 @@
-from journeys.assign import assign_groups
+from Adwaid.churn.journeys.assign import assign_groups
 
 
 def test_t06_reproducible_assignment():
