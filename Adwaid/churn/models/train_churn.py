@@ -17,7 +17,7 @@ from sqlalchemy.engine import URL
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / '.env')
 
-# Do not hard-code secrets. Set DATABASE_URL in churn/.env, or use individual credentials.
+
 url = os.getenv('DATABASE_URL')
 if not url:
     user = os.getenv('MYSQL_USER', 'root')
@@ -45,7 +45,7 @@ for df, col in [(customers, 'signup_date'), (orders, 'order_datetime'),
 customers = customers.set_index('customer_id').sort_index()
 ids = customers.index
 rows = []
-# Monthly end-of-day snapshots; last one has 90 days of future observation in dataset.
+
 for day in pd.date_range('2024-06-30', '2026-03-31', freq='ME'):
     end = day + pd.Timedelta(days=1)  # exclusive: midnight following snapshot date
     window365 = orders[(orders.order_datetime >= end - pd.Timedelta(days=365)) &
@@ -72,19 +72,15 @@ for day in pd.date_range('2024-06-30', '2026-03-31', freq='ME'):
                      (emails.campaign_month < end)]
     snap['email_open_rate_90d'] = email90.groupby('customer_id').opened.mean().reindex(active_ids).fillna(0)
 
-    # The source stores monthly session totals, not daily data. This is the
-    # latest COMPLETE calendar month's sessions, a proxy for 30-day sessions.
+   
     current_month = day.to_period('M').start_time
     monthly = apps[apps.activity_month == current_month]
     snap['app_sessions_30d'] = monthly.groupby('customer_id').sessions.sum().reindex(active_ids, fill_value=0)
 
-    # Loyalty source only has one dated balance per customer. Do not leak future
-    # account balances into earlier snapshots.
+    
     eligible_loyalty = loyalty[loyalty.updated_on < end]
     snap['loyalty_points_balance'] = eligible_loyalty.groupby('customer_id').points_balance.last().reindex(active_ids)
 
-    # The at-risk / churn label: at least one order in previous 365 days and
-    # zero orders in following 90 days (don't use future data as features).
     n_future = future.groupby('customer_id').size().reindex(active_ids, fill_value=0)
     snap['label_churn'] = ((snap['frequency_365d'] > 0) & (n_future == 0)).astype(int)
     snap = snap[snap.frequency_365d > 0].copy()  # eligible histories only
@@ -99,7 +95,7 @@ features.to_csv(output / 'training_snapshots.csv', index=False)
 print('Snapshot rows:', len(features))
 print('Overall churn counts:', features.label_churn.value_counts().to_dict())
 
-# Purge windows so the 90-day label horizons never cross into validation/test.
+
 month = pd.to_datetime(features.snapshot_date)
 train = features[month <= '2025-06-30']
 valid = features[(month >= '2025-10-01') & (month <= '2025-11-30')]

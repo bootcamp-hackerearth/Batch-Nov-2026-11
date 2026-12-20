@@ -13,6 +13,7 @@ from Adwaid.churn.routes.metrics import metrics_bp
 from Adwaid.churn.routes.campaigns import campaigns_bp
 from Adwaid.churn.routes.uplift import uplift_bp
 
+
 app = Flask(__name__)
 app.config.from_object(Config)
 

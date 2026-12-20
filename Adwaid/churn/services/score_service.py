@@ -7,10 +7,10 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from Adwaid.churn.config import SCORE_THRESHOLD
 from Adwaid.churn.extensions import db
 from Adwaid.churn.models.model_registry import ModelRegistry
 from Adwaid.churn.models.score import Score
-
 from Adwaid.churn.models.snapshot_feature import SnapshotFeature
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -124,7 +124,6 @@ def score_latest_snapshots(
     X = pd.DataFrame(records, columns=features).fillna(0)
     probs = model.predict_proba(X)[:, 1]
 
-    scored_at = datetime.now(timezone.utc).date()
     for row, prob in zip(rows, probs):
         r1, r2, r3 = _build_top_reasons(row, features)
         prob_dec = Decimal(f"{float(np.clip(prob, 0.0, 1.0)):.4f}")
@@ -153,7 +152,7 @@ def score_latest_snapshots(
     return {
         "scored_count": len(rows),
         "model_version": latest_model.model_version,
-        "score_date": scored_at.isoformat() if target_date is None else target_date.isoformat(),
+        "score_date": target_date.isoformat(),
     }
 
 
@@ -191,14 +190,21 @@ def get_customer_score(customer_id: str) -> dict[str, Any] | None:
         return None
 
     is_churned = _parse_churn_label(snapshot.label_churn)
+    prob = (
+        float(score_row.churn_probability)
+        if score_row.churn_probability is not None
+        else None
+    )
+    is_at_risk = (prob >= SCORE_THRESHOLD) if prob is not None else None
 
     return {
         "customer_id": score_row.customer_id,
         "score_date": score_row.score_date.isoformat() if score_row.score_date else None,
-        "churn_probability": (
-            float(score_row.churn_probability)
-            if score_row.churn_probability is not None
-            else None
+        "churn_probability": prob,
+        "threshold": SCORE_THRESHOLD,
+        "is_at_risk": is_at_risk,
+        "risk_level": (
+            "high" if is_at_risk is True else "low" if is_at_risk is False else "unknown"
         ),
         "churn_status": (
             "churned" if is_churned is True else "retained" if is_churned is False else "unknown"
