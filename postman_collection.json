@@ -1,0 +1,278 @@
+{
+  "info": {
+    "_postman_id": "c1d9a8f4-90b0-4b9e-9fd8-12bb74c75863",
+    "name": "Customer Churn Prediction API",
+    "description": "Requests and basic response checks for the six existing Flask API endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000",
+      "type": "string"
+    },
+    {
+      "key": "customerId",
+      "value": "CUST00001",
+      "type": "string"
+    },
+    {
+      "key": "campaignId",
+      "value": "POSTMAN_SAMPLE_CAMPAIGN",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health - GET /",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Returns the API running message', function () {",
+              "    pm.expect(pm.response.json().message).to.eql('Churn Prediction API is running');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start training - POST /api/v1/training-runs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"train_end\": \"2026-10-01\",\n  \"valid_months\": 2,\n  \"test_months\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/training-runs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "training-runs"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 202 Accepted', function () {",
+              "    pm.response.to.have.status(202);",
+              "});",
+              "pm.test('Returns a run_id', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.run_id).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Latest model metrics - GET /api/v1/models/latest/metrics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/models/latest/metrics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "models",
+            "latest",
+            "metrics"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Contains model metric fields', function () {",
+              "    const body = pm.response.json();",
+              "    ['auc_test', 'accuracy_test', 'precision_top_decile', 'baseline_precision_top_decile'].forEach(function (field) {",
+              "        pm.expect(body).to.have.property(field);",
+              "        pm.expect(body[field]).to.be.a('number');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer churn score - GET /api/v1/customers/:customer_id/score",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/customers/{{customerId}}/score",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "customers",
+            "{{customerId}}",
+            "score"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Contains customer score fields', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.churn_probability).to.be.a('number');",
+              "    pm.expect(body.reasons).to.be.an('array');",
+              "    pm.expect(body.score_date).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create campaign - POST /api/v1/campaigns",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"campaign_id\": \"{{campaignId}}\",\n  \"min_probability\": 0.6,\n  \"bands\": [\"Gold\", \"Platinum\"],\n  \"control_pct\": 20,\n  \"seed\": 42\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/campaigns",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "campaigns"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Contains campaign assignment counts', function () {",
+              "    const body = pm.response.json();",
+              "    ['eligible', 'treatment', 'control'].forEach(function (field) {",
+              "        pm.expect(body[field]).to.be.a('number');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Campaign uplift - GET /api/v1/campaigns/:campaign_id/uplift",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/campaigns/{{campaignId}}/uplift",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "campaigns",
+            "{{campaignId}}",
+            "uplift"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Contains campaign uplift fields', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.campaign_id).to.be.a('string');",
+              "    ['treatment_retention_rate', 'control_retention_rate', 'uplift'].forEach(function (field) {",
+              "        pm.expect(body[field]).to.be.a('number');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

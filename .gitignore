@@ -1,13 +1,31 @@
-#Python cache
+# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
 
-#Virtual enviornment
+# Virtual environments
 venv/
 .venv/
 
-#Enviornment variables 
+# Environment variables
 .env
+.env.*
+!.env.example
 
-#log files
+# Log files
 *.log
+
+# Test and coverage cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE settings
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Generated datasets
+data/*.csv
