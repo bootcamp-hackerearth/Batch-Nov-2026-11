@@ -1,3 +1,4 @@
+
 from churn.config import GUARDRAIL_PCT
 
 
@@ -9,17 +10,30 @@ def check_offer_cost_guardrail(offer_cost, treated_customers):
 
     for customer in treated_customers:
         probability = customer["churn_probability"]
-        spend = customer["spend_12m"]
+
+        spend = customer.get(
+            "monetary_365d",
+            customer.get("spend_12m")
+        )
 
         if not 0 <= probability <= 1:
-            raise ValueError("Churn probability must be between 0 and 1")
+            raise ValueError(
+                "Churn probability must be between 0 and 1"
+            )
+
+        if spend is None:
+            raise ValueError("Customer spend is missing")
 
         if spend < 0:
-            raise ValueError("12-month spend cannot be negative")
+            raise ValueError(
+                "12-month spend cannot be negative"
+            )
 
         expected_value_saved += probability * spend
 
-    max_offer_cost = expected_value_saved * GUARDRAIL_PCT / 100
+    max_offer_cost = (
+        expected_value_saved * GUARDRAIL_PCT / 100
+    )
 
     return {
         "expected_value_saved": expected_value_saved,

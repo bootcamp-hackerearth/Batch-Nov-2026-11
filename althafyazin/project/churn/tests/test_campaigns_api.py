@@ -6,9 +6,12 @@ import pytest
 
 from churn import create_app
 from churn.extensions import db
+
 from churn.models.customer_profile import CustomerProfileModel
 from churn.models.journey_assignment import JourneyAssignmentModel
 from churn.models.score import ScoreModel
+from churn.models.snapshot_feature import SnapshotFeatureModel
+from churn.models.offer_cost import OfferCostModel
 
 
 @pytest.fixture
@@ -19,7 +22,6 @@ def app():
     })
 
     with app.app_context():
-
         db.create_all()
 
         yield app
@@ -89,6 +91,54 @@ def add_campaign_assignment(
             offer_code=offer_code,
             entered_at=date(2026, 12, 20),
             retained_90d=retained_90d
+        )
+    )
+
+
+def add_guardrail_data(customer_ids):
+    """
+    Add the score, snapshot and offer-cost records
+    required by the completed uplift API.
+    """
+
+    for customer_id in customer_ids:
+
+        db.session.add(
+            ScoreModel(
+                customer_id=customer_id,
+                score_date=date(2026, 12, 1),
+                model_version="v1",
+                churn_probability=Decimal("0.80"),
+                reason_1="Purchase frequency dropped",
+                reason_2="High recency",
+                reason_3="Low engagement",
+                top_reason_category="price"
+            )
+        )
+
+        db.session.add(
+            SnapshotFeatureModel(
+                customer_id=customer_id,
+                snapshot_date=date(2026, 12, 1),
+                recency_days=75,
+                frequency_365d=3,
+                monetary_365d=Decimal("1000.00"),
+                avg_basket_365d=Decimal("100.00"),
+                days_between_last_two_purchases=30,
+                share_discount_orders_90d=Decimal("0.60"),
+                categories_bought_365d=3,
+                email_open_rate_90d=Decimal("0.10"),
+                app_sessions_30d=0,
+                loyalty_points_balance=100,
+                label_churn=True
+            )
+        )
+
+    db.session.add(
+        OfferCostModel(
+            offer_code="DISCOUNT_10",
+            estimated_cost=Decimal("100.00"),
+            is_sample=True
         )
     )
 
@@ -362,22 +412,48 @@ def test_uplift_calculates_completed_outcomes(
 
     with app.app_context():
 
+        # Treatment group
         add_campaign_assignment(
-            "CAMPAIGN_003", "T1", "treatment", True, "DISCOUNT_10"
-        )
-        add_campaign_assignment(
-            "CAMPAIGN_003", "T2", "treatment", True, "DISCOUNT_10"
-        )
-        add_campaign_assignment(
-            "CAMPAIGN_003", "T3", "treatment", False, "DISCOUNT_10"
+            "CAMPAIGN_003",
+            "T1",
+            "treatment",
+            True,
+            "DISCOUNT_10"
         )
 
         add_campaign_assignment(
-            "CAMPAIGN_003", "C1", "control", True
+            "CAMPAIGN_003",
+            "T2",
+            "treatment",
+            True,
+            "DISCOUNT_10"
         )
+
         add_campaign_assignment(
-            "CAMPAIGN_003", "C2", "control", False
+            "CAMPAIGN_003",
+            "T3",
+            "treatment",
+            False,
+            "DISCOUNT_10"
         )
+
+        # Control group
+        add_campaign_assignment(
+            "CAMPAIGN_003",
+            "C1",
+            "control",
+            True
+        )
+
+        add_campaign_assignment(
+            "CAMPAIGN_003",
+            "C2",
+            "control",
+            False
+        )
+
+        # Required data for guardrail calculation
+        add_guardrail_data(["T1", "T2", "T3"])
 
         db.session.commit()
 
@@ -403,6 +479,15 @@ def test_uplift_calculates_completed_outcomes(
 
     assert data["ci_low"] is not None
     assert data["ci_high"] is not None
+
+    # Guardrail-related checks
+    assert data["offer_cost"] == 300.00
+    assert data["value_saved"] == 2400.00
+    assert data["max_offer_cost"] == 192.00
+    assert data["guardrail_ok"] is False
+
+    assert data["cost_type"] == "sample_estimate"
+    assert data["value_saved_type"] == "expected_value_proxy"
 
 
 def test_uplift_returns_422_when_control_group_missing(

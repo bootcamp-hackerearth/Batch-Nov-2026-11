@@ -16,6 +16,10 @@ from churn.journeys.assignment import create_campaign_assignments
 from churn.models.customer_profile import CustomerProfileModel
 from churn.models.journey_assignment import JourneyAssignmentModel
 from churn.models.score import ScoreModel
+from churn.models.offer_cost import OfferCostModel
+from churn.models.snapshot_feature import SnapshotFeatureModel
+
+from churn.reporting.guardrail import check_offer_cost_guardrail
 
 
 campaigns_bp = Blueprint("campaigns", __name__)
@@ -106,7 +110,7 @@ def create_campaign():
                 "error": "Campaign already exists."
             }), 409
 
-        # 7. Retrieve scores, latest first for each customer
+        # 7. Retrieve latest scores for each customer
         score_rows = db.session.execute(
             select(ScoreModel).order_by(
                 ScoreModel.customer_id,
@@ -194,55 +198,157 @@ def create_campaign():
         raise
 
 
-
 @campaigns_bp.route(
     "/campaigns/<string:campaign_id>/uplift",
     methods=["GET"]
 )
 def get_campaign_uplift(campaign_id):
 
-    # 1. Retrieve all assignments for this campaign
+    # 1. Retrieve campaign assignments
     assignments = db.session.execute(
         select(JourneyAssignmentModel).where(
             JourneyAssignmentModel.campaign_id == campaign_id
         )
     ).scalars().all()
 
-    # 2. Check whether campaign exists
     if not assignments:
         return jsonify({
             "error": "Campaign not found."
         }), 404
 
-    # 3. Separate treatment and control groups
+    # 2. Separate treatment and control groups
     treatment = [
-        assignment
-        for assignment in assignments
+        assignment for assignment in assignments
         if assignment.assignment_group == "treatment"
     ]
 
     control = [
-        assignment
-        for assignment in assignments
+        assignment for assignment in assignments
         if assignment.assignment_group == "control"
     ]
 
     n_t = len(treatment)
     n_c = len(control)
 
-    # 4. Check that both groups exist
     if n_t == 0 or n_c == 0:
         return jsonify({
             "error": "Both treatment and control groups are required."
         }), 422
 
-    # 5. Check whether all 90-day outcomes are available
+    # 3. Default financial response
+    financial_result = {
+        "offer_cost": None,
+        "value_saved": None,
+        "max_offer_cost": None,
+        "guardrail_ok": None,
+        "cost_type": None,
+        "value_saved_type": None,
+        "financial_status": "unavailable"
+    }
+
+    # 4. Retrieve estimated offer costs
+    offer_rows = db.session.execute(
+        select(OfferCostModel)
+    ).scalars().all()
+
+    offer_costs = {
+        offer.offer_code: float(offer.estimated_cost)
+        for offer in offer_rows
+    }
+
+    # 5. Check that every treatment offer has a configured cost
+    missing_offer_codes = sorted({
+        assignment.offer_code
+        for assignment in treatment
+        if (
+            assignment.offer_code is None
+            or assignment.offer_code not in offer_costs
+        )
+    })
+
+    financial_data_complete = not missing_offer_codes
+    total_offer_cost = 0.0
+
+    if financial_data_complete:
+
+        total_offer_cost = sum(
+            offer_costs[assignment.offer_code]
+            for assignment in treatment
+        )
+
+        # 6. Retrieve score and snapshot data
+        treated_customers = []
+
+        for assignment in treatment:
+
+            score = db.session.execute(
+                select(ScoreModel).where(
+                    ScoreModel.customer_id == assignment.customer_id,
+                    ScoreModel.score_date <= assignment.entered_at
+                ).order_by(
+                    desc(ScoreModel.score_date),
+                    desc(ScoreModel.model_version)
+                ).limit(1)
+            ).scalar_one_or_none()
+
+            snapshot = db.session.execute(
+                select(SnapshotFeatureModel).where(
+                    SnapshotFeatureModel.customer_id
+                    == assignment.customer_id,
+                    SnapshotFeatureModel.snapshot_date
+                    <= assignment.entered_at
+                ).order_by(
+                    desc(SnapshotFeatureModel.snapshot_date)
+                ).limit(1)
+            ).scalar_one_or_none()
+
+            if (
+                score is None
+                or snapshot is None
+                or snapshot.monetary_365d is None
+            ):
+                financial_data_complete = False
+                break
+
+            treated_customers.append({
+                "churn_probability": float(
+                    score.churn_probability
+                ),
+                "monetary_365d": float(
+                    snapshot.monetary_365d
+                )
+            })
+
+        # 7. Calculate guardrail when all required data exists
+        if financial_data_complete:
+
+            guardrail = check_offer_cost_guardrail(
+                offer_cost=total_offer_cost,
+                treated_customers=treated_customers
+            )
+
+            financial_result = {
+                "offer_cost": round(total_offer_cost, 2),
+                "value_saved": round(
+                    guardrail["expected_value_saved"], 2
+                ),
+                "max_offer_cost": round(
+                    guardrail["max_offer_cost"], 2
+                ),
+                "guardrail_ok": guardrail["guardrail_ok"],
+                "cost_type": "sample_estimate",
+                "value_saved_type": "expected_value_proxy",
+                "financial_status": "available"
+            }
+
+    # 8. Check pending retention outcomes
     pending_count = sum(
         assignment.retained_90d is None
         for assignment in assignments
     )
 
     if pending_count > 0:
+
         return jsonify({
             "campaign_id": campaign_id,
             "status": "outcomes_pending",
@@ -255,12 +361,10 @@ def get_campaign_uplift(campaign_id):
             "uplift": None,
             "ci_low": None,
             "ci_high": None,
-            "offer_cost": None,
-            "value_saved": None,
-            "guardrail_ok": None
+            **financial_result
         }), 200
 
-    # 6. Count retained customers in each group
+    # 9. Calculate retention uplift
     retained_treatment = sum(
         assignment.retained_90d is True
         for assignment in treatment
@@ -271,7 +375,6 @@ def get_campaign_uplift(campaign_id):
         for assignment in control
     )
 
-    # 7. Calculate retention uplift and confidence interval
     result = calculate_uplift(
         retained_treatment=retained_treatment,
         n_t=n_t,
@@ -279,7 +382,7 @@ def get_campaign_uplift(campaign_id):
         n_c=n_c
     )
 
-    # 8. Return uplift report
+    # 10. Return completed campaign report
     return jsonify({
         "campaign_id": campaign_id,
         "status": "completed",
@@ -289,7 +392,5 @@ def get_campaign_uplift(campaign_id):
         "retained_treatment": retained_treatment,
         "retained_control": retained_control,
         **result,
-        "offer_cost": None,
-        "value_saved": None,
-        "guardrail_ok": None
+        **financial_result
     }), 200
