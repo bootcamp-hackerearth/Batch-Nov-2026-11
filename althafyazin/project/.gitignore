@@ -1,4 +1,8 @@
-# Python cache files
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
 __pycache__/
 *.py[cod]
 
@@ -7,3 +11,9 @@ __pycache__/
 
 # Environment variables
 .env
+.env.*
+
+# Keep example environment file
+!.env.example
+
+# Flask migrations are tracked, so do not ignore migrations/

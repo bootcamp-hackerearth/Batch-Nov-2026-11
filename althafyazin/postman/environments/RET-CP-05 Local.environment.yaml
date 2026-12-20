@@ -1,0 +1,8 @@
+name: RET-CP-05 Local
+values:
+  - key: base_url
+    value: ''
+  - key: campaign_id
+    value: ''
+  - key: api_version
+    value: ''

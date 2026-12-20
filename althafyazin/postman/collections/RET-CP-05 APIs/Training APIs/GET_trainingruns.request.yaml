@@ -1,0 +1,5 @@
+$kind: http-request
+description: ""
+url: http://127.0.0.1:5000/api/v1/training-runs/655acbf5-0fe3-49ac-9b01-077f4c25a28a
+method: GET
+order: 1000

@@ -1,0 +1,20 @@
+$kind: http-request
+description: ""
+url: http://127.0.0.1:5000/api/v1/campaigns
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"campaign_id\": \"RETENTION-2026-002\",\r
+
+    \    \"min_probability\": 0.4,\r
+
+    \    \"bands\": [\"Gold\", \"Platinum\"],\r
+
+    \    \"control_pct\": 20,\r
+
+    \    \"seed\": 42\r
+
+    }"
+order: 1000

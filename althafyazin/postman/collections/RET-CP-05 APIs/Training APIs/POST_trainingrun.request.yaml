@@ -1,0 +1,15 @@
+$kind: http-request
+description: ""
+url: http://127.0.0.1:5000/api/v1/training-runs
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"train_end\": \"2026-09-30\",\r
+
+    \    \"valid_months\": 2,\r
+
+    \    \"test_months\": 2\r
+
+    }"
