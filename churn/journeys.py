@@ -31,7 +31,11 @@ def is_eligible_for_journey(
     # 1. Check `score_row["churn_probability"] >= min_probability`.
     # 2. Check `customer_row["value_band"] in ELIGIBLE_BANDS`.
     # 3. Check `customer_row["opted_out"] is False`.
-    return False  # placeholder stub
+    return (
+    score_row["churn_probability"] >= min_probability
+    and customer_row["value_band"] in ELIGIBLE_BANDS
+    and customer_row["opted_out"] is False
+    )
 
 
 def select_offer_code(top_reason_category: str) -> str:
@@ -76,10 +80,73 @@ def create_campaign_assignments(
     # 2. Index `customers` by `customer_id` and filter `scores` using `is_eligible_for_journey`.
     # 3. Use `rng = random.Random(seed)` to deterministically assign `control` vs `treatment`.
     # 4. Attach `select_offer_code(score_row["top_reason_category"])` (or None for control) and return summary dict.
+    
+    # 1. Validate control percentage
+    if not CONTROL_PCT_MIN <= control_pct <= CONTROL_PCT_MAX:
+        raise ValueError("control_pct must be between 10 and 50")
+
+    # 2. Create lookup dictionaries using customer_id
+    customer_by_id = {
+        customer["customer_id"]: customer
+        for customer in customers
+    }
+
+    # 3. Find eligible customers
+    eligible_scores = {}
+
+    for score_row in scores:
+        customer_id = score_row["customer_id"]
+
+        customer_row = customer_by_id.get(customer_id)
+
+        if customer_row is not None and is_eligible_for_journey(
+            score_row, customer_row
+        ):
+            eligible_scores[customer_id] = score_row
+
+    # 4. Sort eligible customer IDs
+    eligible_ids = sorted(eligible_scores.keys())
+
+    # 5. Calculate control group size
+    control_count = round(
+        len(eligible_ids) * control_pct / 100
+    )
+
+    # 6. Randomly select control customers
+    rng = random.Random(seed)
+
+    control_ids = set(
+        rng.sample(eligible_ids, k=control_count)
+    )
+
+    # 7. Create campaign assignments
+    assignments = []
+
+    for customer_id in eligible_ids:
+        score_row = eligible_scores[customer_id]
+
+        if customer_id in control_ids:
+            group = "control"
+            offer_code = None
+        else:
+            group = "treatment"
+            offer_code = select_offer_code(
+                score_row["top_reason_category"]
+            )
+
+        assignments.append({
+            "customer_id": customer_id,
+            "group": group,
+            "offer_code": offer_code,
+            "entered_at": entered_at,
+            "retained_90d": None
+        })
+
+    # 8. Return campaign summary
     return {
         "campaign_id": campaign_id,
-        "eligible": 0,
-        "treatment": 0,
-        "control": 0,
-        "assignments": [],
+        "eligible": len(eligible_ids),
+        "treatment": len(eligible_ids) - control_count,
+        "control": control_count,
+        "assignments": assignments,
     }
