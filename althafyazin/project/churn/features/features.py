@@ -114,11 +114,16 @@ def calculate_customer_features(
 
     recent_sessions = sessions[
         (sessions["customer_id"] == customer_id)
-        & (sessions["session_date"] > start_30d)
+        & (sessions["session_date"] >= start_30d)
         & (sessions["session_date"] <= snapshot_date)
     ]
 
-    app_sessions_30d = len(recent_sessions)
+
+    if "sessions" in recent_sessions.columns:
+        app_sessions_30d = recent_sessions["sessions"].sum()
+    else:
+        app_sessions_30d = len(recent_sessions)
+
 
     customer_loyalty = loyalty[
         (loyalty["customer_id"] == customer_id)

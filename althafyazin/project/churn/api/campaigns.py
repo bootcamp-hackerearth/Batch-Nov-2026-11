@@ -5,7 +5,14 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy import desc, select
 
 from churn.extensions import db
+from churn.config import (
+    SCORE_THRESHOLD,
+    CONTROL_PCT,
+    RANDOM_SEED
+)
+from churn.reporting.uplift import calculate_uplift
 from churn.journeys.assignment import create_campaign_assignments
+
 from churn.models.customer_profile import CustomerProfileModel
 from churn.models.journey_assignment import JourneyAssignmentModel
 from churn.models.score import ScoreModel
@@ -35,7 +42,10 @@ def create_campaign():
     campaign_id = campaign_id.strip()
 
     # 2. Validate minimum churn probability
-    min_probability = data.get("min_probability", 0.60)
+    min_probability = data.get(
+        "min_probability",
+        SCORE_THRESHOLD
+    )
 
     if (
         isinstance(min_probability, bool)
@@ -62,7 +72,7 @@ def create_campaign():
         }), 400
 
     # 4. Validate control percentage
-    control_pct = data.get("control_pct", 20)
+    control_pct = data.get("control_pct", CONTROL_PCT)
 
     if (
         isinstance(control_pct, bool)
@@ -74,7 +84,7 @@ def create_campaign():
         }), 422
 
     # 5. Validate random seed
-    seed = data.get("seed", 42)
+    seed = data.get("seed", RANDOM_SEED)
 
     if isinstance(seed, bool) or not isinstance(seed, int):
         return jsonify({
@@ -82,7 +92,7 @@ def create_campaign():
         }), 400
 
     try:
-        # 6. Check whether this campaign already exists
+        # 6. Check whether campaign already exists
         existing_campaign = db.session.execute(
             select(JourneyAssignmentModel)
             .where(
@@ -98,15 +108,13 @@ def create_campaign():
 
         # 7. Retrieve scores, latest first for each customer
         score_rows = db.session.execute(
-            select(ScoreModel)
-            .order_by(
+            select(ScoreModel).order_by(
                 ScoreModel.customer_id,
                 desc(ScoreModel.score_date),
                 desc(ScoreModel.model_version)
             )
         ).scalars().all()
 
-        # Keep only the latest score for each customer
         latest_scores = {}
 
         for score in score_rows:
@@ -119,14 +127,16 @@ def create_campaign():
                     ),
                     "top_reason_category": (
                         score.top_reason_category
-                    )
+                    ),
+                    "reason_1": score.reason_1,
+                    "reason_2": score.reason_2,
+                    "reason_3": score.reason_3
                 }
             )
 
-        # 8. Retrieve customer profiles
+        # 8. Retrieve eligible customer profiles
         profile_rows = db.session.execute(
-            select(CustomerProfileModel)
-            .where(
+            select(CustomerProfileModel).where(
                 CustomerProfileModel.value_band.in_(bands),
                 CustomerProfileModel.opted_out.is_(False)
             )
@@ -154,7 +164,7 @@ def create_campaign():
             min_probability=min_probability
         )
 
-        # 10. Save assignments in the database
+        # 10. Save assignments
         for assignment in result["assignments"]:
 
             db_assignment = JourneyAssignmentModel(
@@ -172,6 +182,8 @@ def create_campaign():
 
         # 11. Return campaign summary
         return jsonify({
+            "campaign_id": campaign_id,
+            "min_probability": min_probability,
             "eligible": result["eligible"],
             "treatment": result["treatment"],
             "control": result["control"]
@@ -180,3 +192,104 @@ def create_campaign():
     except Exception:
         db.session.rollback()
         raise
+
+
+
+@campaigns_bp.route(
+    "/campaigns/<string:campaign_id>/uplift",
+    methods=["GET"]
+)
+def get_campaign_uplift(campaign_id):
+
+    # 1. Retrieve all assignments for this campaign
+    assignments = db.session.execute(
+        select(JourneyAssignmentModel).where(
+            JourneyAssignmentModel.campaign_id == campaign_id
+        )
+    ).scalars().all()
+
+    # 2. Check whether campaign exists
+    if not assignments:
+        return jsonify({
+            "error": "Campaign not found."
+        }), 404
+
+    # 3. Separate treatment and control groups
+    treatment = [
+        assignment
+        for assignment in assignments
+        if assignment.assignment_group == "treatment"
+    ]
+
+    control = [
+        assignment
+        for assignment in assignments
+        if assignment.assignment_group == "control"
+    ]
+
+    n_t = len(treatment)
+    n_c = len(control)
+
+    # 4. Check that both groups exist
+    if n_t == 0 or n_c == 0:
+        return jsonify({
+            "error": "Both treatment and control groups are required."
+        }), 422
+
+    # 5. Check whether all 90-day outcomes are available
+    pending_count = sum(
+        assignment.retained_90d is None
+        for assignment in assignments
+    )
+
+    if pending_count > 0:
+        return jsonify({
+            "campaign_id": campaign_id,
+            "status": "outcomes_pending",
+            "eligible": len(assignments),
+            "treatment": n_t,
+            "control": n_c,
+            "pending_outcomes": pending_count,
+            "treatment_rate": None,
+            "control_rate": None,
+            "uplift": None,
+            "ci_low": None,
+            "ci_high": None,
+            "offer_cost": None,
+            "value_saved": None,
+            "guardrail_ok": None
+        }), 200
+
+    # 6. Count retained customers in each group
+    retained_treatment = sum(
+        assignment.retained_90d is True
+        for assignment in treatment
+    )
+
+    retained_control = sum(
+        assignment.retained_90d is True
+        for assignment in control
+    )
+
+    # 7. Calculate retention uplift and confidence interval
+    result = calculate_uplift(
+        retained_treatment=retained_treatment,
+        n_t=n_t,
+        retained_control=retained_control,
+        n_c=n_c
+    )
+
+    # 8. Return uplift report
+    return jsonify({
+        "campaign_id": campaign_id,
+        "status": "completed",
+        "eligible": len(assignments),
+        "treatment": n_t,
+        "control": n_c,
+        "retained_treatment": retained_treatment,
+        "retained_control": retained_control,
+        **result,
+        "offer_cost": None,
+        "value_saved": None,
+        "guardrail_ok": None
+    }), 200

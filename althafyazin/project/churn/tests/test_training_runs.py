@@ -1,5 +1,7 @@
+
 import uuid
 from datetime import date
+
 import pytest
 
 from churn import create_app
@@ -35,6 +37,18 @@ def app():
 @pytest.fixture
 def client(app):
     return app.test_client()
+
+
+@pytest.fixture(autouse=True)
+def disable_background_threads(monkeypatch):
+    """
+    Prevent actual background training from starting during API tests.
+    """
+
+    monkeypatch.setattr(
+        "churn.api.training_runs.Thread.start",
+        lambda self: None
+    )
 
 
 def valid_payload():

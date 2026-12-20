@@ -18,18 +18,25 @@ def test_time_split():
             "2026-04-30",
             "2026-05-31",
             "2026-06-30",
+            "2026-07-31",
+            "2026-08-31",
+            "2026-09-30",
+            "2026-10-31",
         ]),
-        "customer_id": ["C1", "C2", "C3", "C4", "C5", "C6"],
+        "customer_id": [
+            "C1", "C2", "C3", "C4", "C5",
+            "C6", "C7", "C8", "C9", "C10"
+        ],
     })
 
     train, valid, test = time_split(
         df,
-        train_end="2026-06-30",
+        train_end="2026-10-31",
         valid_months=2,
         test_months=2,
     )
 
-    assert len(train) == 2
+    assert len(train) == 6
     assert len(valid) == 2
     assert len(test) == 2
 
@@ -37,7 +44,10 @@ def test_time_split():
 def test_split_features_target():
     df = pd.DataFrame({
         "customer_id": ["C1", "C2"],
-        "snapshot_date": pd.to_datetime(["2026-01-31", "2026-02-28"]),
+        "snapshot_date": pd.to_datetime([
+            "2026-01-31",
+            "2026-02-28"
+        ]),
         "recency_days": [30, 90],
         "frequency_365d": [5, 2],
         "label_churn": [0, 1],
@@ -45,7 +55,10 @@ def test_split_features_target():
 
     X, y = split_features_target(df)
 
-    assert list(X.columns) == ["recency_days", "frequency_365d"]
+    assert list(X.columns) == [
+        "recency_days",
+        "frequency_365d"
+    ]
     assert y.tolist() == [0, 1]
 
 

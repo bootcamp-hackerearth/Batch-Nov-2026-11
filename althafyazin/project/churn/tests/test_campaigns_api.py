@@ -40,7 +40,6 @@ def add_customer(
     churn_probability="0.80",
     reason="price"
 ):
-    # Add customer profile
     db.session.add(
         CustomerProfileModel(
             customer_id=customer_id,
@@ -49,7 +48,6 @@ def add_customer(
         )
     )
 
-    # Add customer churn score
     db.session.add(
         ScoreModel(
             customer_id=customer_id,
@@ -65,7 +63,6 @@ def add_customer(
 
 
 def add_eligible_customers():
-    # Create 10 eligible Gold customers
     for i in range(1, 11):
         add_customer(
             customer_id=f"C{i:03}",
@@ -77,6 +74,25 @@ def add_eligible_customers():
     db.session.commit()
 
 
+def add_campaign_assignment(
+    campaign_id,
+    customer_id,
+    assignment_group,
+    retained_90d=None,
+    offer_code=None
+):
+    db.session.add(
+        JourneyAssignmentModel(
+            campaign_id=campaign_id,
+            customer_id=customer_id,
+            assignment_group=assignment_group,
+            offer_code=offer_code,
+            entered_at=date(2026, 12, 20),
+            retained_90d=retained_90d
+        )
+    )
+
+
 def valid_payload():
     return {
         "campaign_id": "CAMPAIGN_001",
@@ -86,6 +102,10 @@ def valid_payload():
         "seed": 42
     }
 
+
+# --------------------------------------------------
+# CAMPAIGN CREATION API TESTS
+# --------------------------------------------------
 
 def test_campaign_creation_returns_201(client, app):
 
@@ -100,12 +120,13 @@ def test_campaign_creation_returns_201(client, app):
     assert response.status_code == 201
 
     assert response.get_json() == {
+        "campaign_id": "CAMPAIGN_001",
         "eligible": 10,
         "treatment": 8,
-        "control": 2
+        "control": 2,
+        "min_probability": 0.6
     }
 
-    # Verify assignments were saved in the database
     with app.app_context():
 
         assignments = db.session.execute(
@@ -243,16 +264,9 @@ def test_ineligible_customers_are_not_assigned(client, app):
 
     with app.app_context():
 
-        # Eligible customer
         add_customer("C001", "Gold", False, "0.80")
-
-        # Silver customer
         add_customer("C002", "Silver", False, "0.90")
-
-        # Opted-out customer
         add_customer("C003", "Gold", True, "0.90")
-
-        # Low churn probability
         add_customer("C004", "Gold", False, "0.40")
 
         db.session.commit()
@@ -265,9 +279,11 @@ def test_ineligible_customers_are_not_assigned(client, app):
     assert response.status_code == 201
 
     assert response.get_json() == {
+        "campaign_id": "CAMPAIGN_001",
         "eligible": 1,
         "treatment": 1,
-        "control": 0
+        "control": 0,
+        "min_probability": 0.6
     }
 
     with app.app_context():
@@ -278,3 +294,140 @@ def test_ineligible_customers_are_not_assigned(client, app):
 
         assert len(assignments) == 1
         assert assignments[0].customer_id == "C001"
+
+
+# --------------------------------------------------
+# CAMPAIGN UPLIFT API TESTS
+# --------------------------------------------------
+
+def test_uplift_returns_404_for_unknown_campaign(client):
+
+    response = client.get(
+        "/api/v1/campaigns/UNKNOWN_CAMPAIGN/uplift"
+    )
+
+    assert response.status_code == 404
+
+    assert response.get_json() == {
+        "error": "Campaign not found."
+    }
+
+
+def test_uplift_returns_pending_when_outcomes_are_null(
+    client,
+    app
+):
+
+    with app.app_context():
+
+        for i in range(1, 4):
+            add_campaign_assignment(
+                "CAMPAIGN_002",
+                f"T{i}",
+                "treatment",
+                retained_90d=None,
+                offer_code="DISCOUNT_10"
+            )
+
+        for i in range(1, 3):
+            add_campaign_assignment(
+                "CAMPAIGN_002",
+                f"C{i}",
+                "control",
+                retained_90d=None
+            )
+
+        db.session.commit()
+
+    response = client.get(
+        "/api/v1/campaigns/CAMPAIGN_002/uplift"
+    )
+
+    assert response.status_code == 200
+
+    data = response.get_json()
+
+    assert data["status"] == "outcomes_pending"
+    assert data["eligible"] == 5
+    assert data["treatment"] == 3
+    assert data["control"] == 2
+    assert data["pending_outcomes"] == 5
+    assert data["uplift"] is None
+
+
+def test_uplift_calculates_completed_outcomes(
+    client,
+    app
+):
+
+    with app.app_context():
+
+        add_campaign_assignment(
+            "CAMPAIGN_003", "T1", "treatment", True, "DISCOUNT_10"
+        )
+        add_campaign_assignment(
+            "CAMPAIGN_003", "T2", "treatment", True, "DISCOUNT_10"
+        )
+        add_campaign_assignment(
+            "CAMPAIGN_003", "T3", "treatment", False, "DISCOUNT_10"
+        )
+
+        add_campaign_assignment(
+            "CAMPAIGN_003", "C1", "control", True
+        )
+        add_campaign_assignment(
+            "CAMPAIGN_003", "C2", "control", False
+        )
+
+        db.session.commit()
+
+    response = client.get(
+        "/api/v1/campaigns/CAMPAIGN_003/uplift"
+    )
+
+    assert response.status_code == 200
+
+    data = response.get_json()
+
+    assert data["status"] == "completed"
+    assert data["eligible"] == 5
+    assert data["treatment"] == 3
+    assert data["control"] == 2
+
+    assert data["retained_treatment"] == 2
+    assert data["retained_control"] == 1
+
+    assert data["treatment_rate"] == pytest.approx(2 / 3)
+    assert data["control_rate"] == pytest.approx(1 / 2)
+    assert data["uplift"] == pytest.approx(1 / 6)
+
+    assert data["ci_low"] is not None
+    assert data["ci_high"] is not None
+
+
+def test_uplift_returns_422_when_control_group_missing(
+    client,
+    app
+):
+
+    with app.app_context():
+
+        add_campaign_assignment(
+            "CAMPAIGN_004",
+            "T1",
+            "treatment",
+            retained_90d=True,
+            offer_code="DISCOUNT_10"
+        )
+
+        db.session.commit()
+
+    response = client.get(
+        "/api/v1/campaigns/CAMPAIGN_004/uplift"
+    )
+
+    assert response.status_code == 422
+
+    assert response.get_json() == {
+        "error": "Both treatment and control groups are required."
+    }

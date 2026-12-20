@@ -202,3 +202,51 @@ def test_days_between_purchases_uses_full_history():
     assert result.frequency_365d == 1
     assert result.recency_days == 7
     assert result.days_between_last_two_purchases == 400
+
+
+
+def test_app_sessions_30d_sums_monthly_session_counts():
+    snapshot_date = pd.Timestamp("2026-01-01")
+
+    transactions = pd.DataFrame([
+        ["C106", "2025-12-20", 100, 0, "Electronics"]
+    ], columns=[
+        "customer_id", "purchase_date", "amount",
+        "discount_used", "category"
+    ])
+
+    emails = pd.DataFrame(columns=[
+        "customer_id", "event_date", "opened"
+    ])
+
+    sessions = pd.DataFrame([
+        ["C106", "2025-12-05", 3],
+        ["C106", "2025-12-20", 5],
+        ["C106", "2026-01-06", 10],
+    ], columns=[
+        "customer_id", "session_date", "sessions"
+    ])
+
+    loyalty = pd.DataFrame(columns=[
+        "customer_id", "record_date", "points_balance"
+    ])
+
+    transactions["purchase_date"] = pd.to_datetime(
+        transactions["purchase_date"]
+    )
+    sessions["session_date"] = pd.to_datetime(
+        sessions["session_date"]
+    )
+
+    result = calculate_customer_features(
+        "C106",
+        snapshot_date,
+        transactions,
+        emails,
+        sessions,
+        loyalty
+    )
+
+    # Only the first two records are within the previous 30 days.
+    # The third record is after the snapshot date.
+    assert result.app_sessions_30d == 8

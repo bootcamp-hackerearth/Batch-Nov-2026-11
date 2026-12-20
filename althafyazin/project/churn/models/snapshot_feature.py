@@ -22,21 +22,17 @@ class SnapshotFeatureModel(db.Model):
 
     frequency_365d = db.Column(db.Integer)
 
-    monetary_365d = db.Column(
-        db.Numeric(12, 2)
-    )
+    monetary_365d = db.Column(db.Numeric(12, 2))
 
-    avg_basket_365d = db.Column(
-        db.Numeric(12, 2)
-    )
+    avg_basket_365d = db.Column(db.Numeric(12, 2))
 
-    share_discount_orders_90d = db.Column(
-        db.Numeric(5, 4)
-    )
+    days_between_last_two_purchases = db.Column(db.Integer)
 
-    email_open_rate_90d = db.Column(
-        db.Numeric(5, 4)
-    )
+    share_discount_orders_90d = db.Column(db.Numeric(5, 4))
+
+    categories_bought_365d = db.Column(db.Integer)
+
+    email_open_rate_90d = db.Column(db.Numeric(5, 4))
 
     app_sessions_30d = db.Column(db.Integer)
 

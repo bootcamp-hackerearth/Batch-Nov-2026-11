@@ -1,7 +1,9 @@
+
 from datetime import date
 from uuid import uuid4
+from threading import Thread
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 from sqlalchemy import select
 
 from churn.extensions import db
@@ -15,6 +17,23 @@ training_runs_bp = Blueprint(
     "training_runs",
     __name__
 )
+
+
+def run_training_in_background(app, run_id):
+    """
+    Execute model training inside the Flask application context.
+    """
+
+    with app.app_context():
+        from churn.services.training_service import execute_training
+
+        try:
+            execute_training(run_id)
+        except Exception:
+            app.logger.exception(
+                "Training failed for run %s",
+                run_id
+            )
 
 
 @training_runs_bp.route("/training-runs", methods=["POST"])
@@ -66,8 +85,7 @@ def create_training_run():
         }), 400
 
     try:
-        # Lock the guard row so concurrent requests
-        # are checked one at a time.
+        # Lock the guard row
         guard = db.session.execute(
             select(TrainingRunGuardModel)
             .where(TrainingRunGuardModel.id == 1)
@@ -80,7 +98,7 @@ def create_training_run():
                 "error": "Training run guard is not initialized."
             }), 500
 
-        # Check whether a run is already active
+        # Check for an existing active run
         active_run = db.session.execute(
             select(TrainingRunModel)
             .where(
@@ -96,7 +114,7 @@ def create_training_run():
                 "error": "A training run is already in progress."
             }), 409
 
-        # Generate a unique run ID
+        # Create training run
         run_id = str(uuid4())
 
         training_run = TrainingRunModel(
@@ -110,6 +128,18 @@ def create_training_run():
         db.session.add(training_run)
         db.session.commit()
 
+        # Capture the Flask application instance
+        app = current_app._get_current_object()
+
+        # Start background training
+        training_thread = Thread(
+            target=run_training_in_background,
+            args=(app, run_id),
+            daemon=True
+        )
+
+        training_thread.start()
+
         return jsonify({
             "run_id": run_id
         }), 202
@@ -117,3 +147,29 @@ def create_training_run():
     except Exception:
         db.session.rollback()
         raise
+
+
+
+@training_runs_bp.route(
+    "/training-runs/<run_id>",
+    methods=["GET"]
+)
+def get_training_run(run_id):
+
+    training_run = db.session.get(
+        TrainingRunModel,
+        run_id
+    )
+
+    if training_run is None:
+        return jsonify({
+            "error": "Training run not found."
+        }), 404
+
+    return jsonify({
+        "run_id": training_run.run_id,
+        "train_end": training_run.train_end.isoformat(),
+        "valid_months": training_run.valid_months,
+        "test_months": training_run.test_months,
+        "status": training_run.status
+    }), 200
