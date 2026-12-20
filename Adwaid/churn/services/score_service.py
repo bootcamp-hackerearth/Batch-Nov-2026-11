@@ -157,6 +157,22 @@ def score_latest_snapshots(
     }
 
 
+def _parse_churn_label(value: Any) -> bool | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in {"true", "1", "yes"}:
+            return True
+        if normalized in {"false", "0", "no"}:
+            return False
+    return None
+
+
 def get_customer_score(customer_id: str) -> dict[str, Any] | None:
     snapshot = (
         SnapshotFeature.query.filter_by(customer_id=customer_id)
@@ -174,6 +190,8 @@ def get_customer_score(customer_id: str) -> dict[str, Any] | None:
     if score_row is None:
         return None
 
+    is_churned = _parse_churn_label(snapshot.label_churn)
+
     return {
         "customer_id": score_row.customer_id,
         "score_date": score_row.score_date.isoformat() if score_row.score_date else None,
@@ -181,6 +199,9 @@ def get_customer_score(customer_id: str) -> dict[str, Any] | None:
             float(score_row.churn_probability)
             if score_row.churn_probability is not None
             else None
+        ),
+        "churn_status": (
+            "churned" if is_churned is True else "retained" if is_churned is False else "unknown"
         ),
         "model_version": score_row.model_version,
         "reasons": [
