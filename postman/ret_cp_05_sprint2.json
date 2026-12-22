@@ -1,0 +1,60 @@
+{
+  "info": {
+    "name": "RET-CP-05 Sprint 2 API (/api/v1)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {"method": "GET", "url": "http://127.0.0.1:5000/health"}
+    },
+    {
+      "name": "1. Trigger Training Run (201 / 409)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"model_version\": \"v1.0.0\", \"auc_test\": 0.85, \"precision_top_decile\": 0.72}"
+        },
+        "url": "http://127.0.0.1:5000/api/v1/training-runs"
+      }
+    },
+    {
+      "name": "2. Latest Model Metrics (200 / 404)",
+      "request": {"method": "GET", "url": "http://127.0.0.1:5000/api/v1/models/latest/metrics"}
+    },
+    {
+      "name": "3. Customer Score (200 / 404)",
+      "request": {"method": "GET", "url": "http://127.0.0.1:5000/api/v1/customers/CUST-1001/score"}
+    },
+    {
+      "name": "4. Create Campaign Valid (201)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"campaign_id\": \"CMP-2026-Q4-01\", \"control_pct\": 20, \"customers\": [{\"customer_id\": \"CUST-1001\", \"value_band\": \"Platinum\", \"opted_out\": false}]}"
+        },
+        "url": "http://127.0.0.1:5000/api/v1/campaigns"
+      }
+    },
+    {
+      "name": "4b. Create Campaign Invalid control_pct (422)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"campaign_id\": \"CMP-BAD\", \"control_pct\": 5}"
+        },
+        "url": "http://127.0.0.1:5000/api/v1/campaigns"
+      }
+    },
+    {
+      "name": "5. Campaign Uplift Report (200 / 404)",
+      "request": {"method": "GET", "url": "http://127.0.0.1:5000/api/v1/campaigns/CMP-2026-Q4-01/uplift"}
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "dataset": "RET-CP-05_churn_dataset.sql",
+  "active_days": 365,
+  "churn_days": 90,
+  "threshold": 0.65,
+  "features_used": [
+    "recency_days",
+    "frequency_365d",
+    "monetary_365d",
+    "avg_basket_365d",
+    "share_discount_orders_90d",
+    "email_open_rate_90d",
+    "app_sessions_30d"
+  ],
+  "excluded_feature_note": "loyalty_account excluded (updated_on=2026-06-01 only, would leak future info).",
+  "regime_shift_note": "Churn rate shifts from ~9-11% (<= 2025-03-31) to ~23-25% (>= 2025-06-30).",
+  "train_cutoff": "2025-12-31",
+  "train_rows": 8353,
+  "train_positive_rate": 0.1629,
+  "test_rows": 1180,
+  "test_positive_rate": 0.2415,
+  "ml_backend": "logistic_regression_fallback",
+  "baseline": {
+    "model": "BaselineChurnModel",
+    "roc_auc": 0.619,
+    "pr_auc": 0.3997,
+    "top_decile_precision": 0.6695,
+    "precision_at_threshold": 0.8765,
+    "recall_at_threshold": 0.2491,
+    "f1_at_threshold": 0.388,
+    "prob_min": 0.15,
+    "prob_mean": 0.1981,
+    "prob_max": 0.85,
+    "share_ge_threshold": 0.0686
+  },
+  "ml_model": {
+    "model": "LightGBMChurnClassifier (logistic_regression_fallback)",
+    "roc_auc": 0.8551,
+    "pr_auc": 0.7422,
+    "top_decile_precision": 0.9322,
+    "precision_at_threshold": 0.9328,
+    "recall_at_threshold": 0.3895,
+    "f1_at_threshold": 0.5495,
+    "prob_min": 0.0099,
+    "prob_mean": 0.2304,
+    "prob_max": 0.8648,
+    "share_ge_threshold": 0.1008
+  },
+  "r03_top_decile_lift_abs": 0.2627,
+  "r03_top_decile_lift_ratio": 1.3924,
+  "r03_passed": true
+}

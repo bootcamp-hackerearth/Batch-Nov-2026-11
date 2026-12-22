@@ -1,0 +1,60 @@
+{
+  "info": {
+    "name": "Day 16 Flask Starter API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Hello Route (200)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5000/"
+      }
+    },
+    {
+      "name": "List Items (200)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5000/api/items"
+      }
+    },
+    {
+      "name": "Get Item Found (200)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5000/api/items/1"
+      }
+    },
+    {
+      "name": "Get Item Missing (404)",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:5000/api/items/999"
+      }
+    },
+    {
+      "name": "Create Item Valid (201)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Marker\", \"price\": 25.0}"
+        },
+        "url": "http://127.0.0.1:5000/api/items"
+      }
+    },
+    {
+      "name": "Create Item Invalid (400)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Marker\"}"
+        },
+        "url": "http://127.0.0.1:5000/api/items"
+      }
+    }
+  ]
+}

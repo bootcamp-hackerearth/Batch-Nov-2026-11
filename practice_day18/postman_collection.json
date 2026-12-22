@@ -1,0 +1,56 @@
+{
+  "info": {
+    "name": "Day 18 Students CRUD + Validation + CORS",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List Students (200)",
+      "request": {"method": "GET", "url": "http://127.0.0.1:5000/api/students"}
+    },
+    {
+      "name": "Get Student Missing (404)",
+      "request": {"method": "GET", "url": "http://127.0.0.1:5000/api/students/999"}
+    },
+    {
+      "name": "Create Student Valid (201)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Charlie\", \"email\": \"charlie@example.com\", \"score\": 88}"
+        },
+        "url": "http://127.0.0.1:5000/api/students"
+      }
+    },
+    {
+      "name": "Create Student Invalid Score (400)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Eve\", \"email\": \"eve@example.com\", \"score\": 150}"
+        },
+        "url": "http://127.0.0.1:5000/api/students"
+      }
+    },
+    {
+      "name": "Update Student Valid (200)",
+      "request": {
+        "method": "PUT",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Alice Updated\", \"email\": \"alice@example.com\", \"score\": 95}"
+        },
+        "url": "http://127.0.0.1:5000/api/students/1"
+      }
+    },
+    {
+      "name": "Delete Student (204)",
+      "request": {"method": "DELETE", "url": "http://127.0.0.1:5000/api/students/2"}
+    }
+  ]
+}

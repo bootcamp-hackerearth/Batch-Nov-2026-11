@@ -33,6 +33,46 @@ APP_ENV: str = os.getenv("APP_ENV", "development")
 API_SECRET_KEY: str = os.getenv("API_SECRET_KEY", "")
 
 
+class Config:
+    """Base Flask & SQLAlchemy configuration."""
+
+    SECRET_KEY: str = os.getenv("SECRET_KEY", API_SECRET_KEY or "dev-insecure-secret")
+    SQLALCHEMY_TRACK_MODIFICATIONS: bool = False
+    SQLALCHEMY_DATABASE_URI: str = os.getenv(
+        "DATABASE_URL",
+        f"sqlite:///{(_ROOT_DIR / 'ret_cp_05_dev.db').as_posix()}",
+    )
+    CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "http://localhost:5001")
+    JSON_SORT_KEYS: bool = False
+
+
+class DevelopmentConfig(Config):
+    """Local development configuration."""
+
+    DEBUG: bool = True
+
+
+class TestingConfig(Config):
+    """Isolated in-memory SQLite configuration for pytest."""
+
+    TESTING: bool = True
+    SQLALCHEMY_DATABASE_URI: str = "sqlite:///:memory:"
+
+
+class ProductionConfig(Config):
+    """Production configuration requiring explicit DATABASE_URL."""
+
+    DEBUG: bool = False
+    SQLALCHEMY_DATABASE_URI: str = os.getenv("DATABASE_URL", "")
+
+
+CONFIG_BY_NAME: dict[str, type[Config]] = {
+    "development": DevelopmentConfig,
+    "testing": TestingConfig,
+    "production": ProductionConfig,
+}
+
+
 if __name__ == "__main__":
     print(f"CHURN_DAYS={CHURN_DAYS} ({type(CHURN_DAYS).__name__})")
     print(f"ACTIVE_DAYS={ACTIVE_DAYS} ({type(ACTIVE_DAYS).__name__})")

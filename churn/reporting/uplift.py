@@ -20,7 +20,6 @@ class UpliftResult:
 def compute_uplift_ci(assignments: list[Any], z_score: float = 1.96) -> UpliftResult:
     """Compute treatment vs. control retention uplift and 95% CI (F-08).
 
-    Accepts JourneyAssignment-like objects or dicts with 'group' and 'retained_90d'.
     """
     cohorts: defaultdict[str, list[bool]] = defaultdict(list)
     for rec in assignments:
