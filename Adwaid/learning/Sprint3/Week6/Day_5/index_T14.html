@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSS Variables &amp; Positioning</title>
+  <style>
+    :root {
+      --font-main: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --badge-bg: #dbeafe;
+      --badge-text: #1e40af;
+      --border: #cbd5e1;
+      --focus: #f59e0b;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #60a5fa;
+      --badge-bg: #1e3a8a;
+      --badge-text: #dbeafe;
+      --border: #334155;
+      --focus: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.5rem;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    main {
+      max-width: 48rem;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+
+    .card {
+      position: relative;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background-color: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    p {
+      color: var(--muted);
+    }
+
+    button {
+      background-color: var(--accent);
+      color: #ffffff;
+      border: none;
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.4rem;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    button:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Theme Demo</strong>
+    <button id="toggleTheme" type="button">Dark Mode</button>
+  </header>
+  <main>
+    <article class="card">
+      <span class="badge">New</span>
+      <h1>CSS Variables &amp; Themes</h1>
+      <p>Scroll the page to verify the sticky header stays pinned at the top.</p>
+    </article>
+  </main>
+  <script>
+    const btn = document.getElementById("toggleTheme");
+    btn.addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+      root.setAttribute("data-theme", next);
+      btn.textContent = next === "light" ? "Dark Mode" : "Light Mode";
+    });
+  </script>
+</body>
+</html>
