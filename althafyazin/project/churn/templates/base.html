@@ -17,7 +17,9 @@
 <body>
 
     <header class="app-header">
+
         <nav class="navbar navbar-expand-lg navbar-dark">
+
             <div class="container-fluid">
 
                 <a class="navbar-brand" href="/">
@@ -30,29 +32,41 @@
                 </button>
 
                 <div class="collapse navbar-collapse" id="mainNavigation">
+
                     <ul class="navbar-nav ms-auto">
 
                         <li class="nav-item">
-                            <a class="nav-link" href="/">Dashboard</a>
+                            <a class="nav-link" href="/">
+                                Dashboard
+                            </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="#">Models</a>
+                            <a class="nav-link" href="#">
+                                Models
+                            </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="#">Training Runs</a>
+                            <a class="nav-link" href="{{ url_for('training_runs_page') }}">
+                                Training Runs
+                            </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="#">Campaigns</a>
+                            <a class="nav-link" href="#">
+                                Campaigns
+                            </a>
                         </li>
 
                     </ul>
+
                 </div>
 
             </div>
+
         </nav>
+
     </header>
 
     <main class="container-fluid app-main">
@@ -63,10 +77,12 @@
     </main>
 
     <footer class="app-footer">
+
         <p>
             &copy; 2026 RET-CP-05 |
             Churn Prediction & Retention Workflows
         </p>
+
     </footer>
 
     <!-- Bootstrap JavaScript -->

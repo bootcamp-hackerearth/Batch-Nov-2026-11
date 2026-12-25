@@ -1,0 +1,287 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Student Portal for academic information, registration and results.">
+
+    <title>Student Portal</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <h1>Student Portal</h1>
+
+        <p>Welcome to our College Student Portal</p>
+    </header>
+
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#academics">Academics</a>
+        <a href="#campus">Campus</a>
+        <a href="#resources">Resources</a>
+        <a href="#registration">Registration</a>
+        <a href="#results">Results</a>
+        <a href="mailto:college@example.com">Contact</a>
+    </nav>
+
+    <main>
+
+        <section id="home">
+            <h2>Home</h2>
+            <p>
+                Welcome to the Student Portal.
+                This portal provides students with academic
+                information, registration facilities and results.
+            </p>
+        </section>
+
+        <section id="about">
+            <h2>About Our College</h2>
+
+            <p>
+                Our college provides quality education and
+                opportunities for students to develop their
+                technical and professional skills.
+            </p>
+        </section>
+
+        <section id="academics">
+            <h2>Academic Departments</h2>
+
+            <ul>
+                <li>Computer Science and Engineering</li>
+                <li>Electronics and Communication Engineering</li>
+                <li>Mechanical Engineering</li>
+                <li>Civil Engineering</li>
+            </ul>
+        </section>
+        <section id="campus">
+            <h2>Our Campus</h2>
+
+            <figure>
+                <img src="images/campus.png" alt="College campus building surrounded by greenery" width="500"
+                    height="300" loading="lazy">
+
+                <figcaption>Our College Campus</figcaption>
+            </figure>
+
+            <figure>
+                <img src="images/library.png" alt="College library with bookshelves and study tables" width="500"
+                    height="300" loading="lazy">
+
+                <figcaption>College Library</figcaption>
+            </figure>
+        </section>
+        <section id="resources">
+            <h2>Learning Resources</h2>
+
+            <ul>
+                <li>
+                    <a href="https://www.ktuniversity.ac.in/" target="_blank" rel="noopener noreferrer">
+                        KTU
+                    </a>
+                </li>
+
+                <li>
+                    <a href="https://nptel.ac.in/" target="_blank" rel="noopener noreferrer">
+                        NPTEL
+                    </a>
+                </li>
+
+                <li>
+                    <a href="https://www.ugc.gov.in/" target="_blank" rel="noopener noreferrer">
+                        UGC
+                    </a>
+                </li>
+            </ul>
+        </section>
+        <section id="registration">
+            <h2>Student Registration</h2>
+
+            <form action="#" method="post">
+
+                <div>
+                    <label for="fullname">Full Name:</label>
+
+                    <input type="text" id="fullname" name="fullname" required minlength="3" maxlength="50"
+                        placeholder="Enter your full name">
+                </div>
+                <div>
+                    <label for="email">Email:</label>
+
+                    <input type="email" id="email" name="email" required placeholder="example@gmail.com">
+                </div>
+
+                <div>
+                    <label for="password">Password:</label>
+
+                    <input type="password" id="password" name="password" required minlength="8" maxlength="20"
+                        placeholder="Minimum 8 characters">
+                </div>
+
+                <div>
+                    <label for="dob">Date of Birth:</label>
+
+                    <input type="date" id="dob" name="dob" required min="1990-01-01" max="2010-12-31">
+                </div>
+
+                <fieldset>
+                    <legend>Gender:</legend>
+
+                    <input type="radio" id="male" name="gender" value="male" required>
+                    <label for="male">Male</label>
+
+                    <input type="radio" id="female" name="gender" value="female">
+                    <label for="female">Female</label>
+
+                    <input type="radio" id="other" name="gender" value="other">
+                    <label for="other">Other</label>
+                </fieldset>
+
+                <div>
+                    <label for="course">Select Course:</label>
+
+                    <select id="course" name="course" required>
+                        <option value="">-- Select a course --</option>
+
+                        <option value="cse">
+                            Computer Science and Engineering
+                        </option>
+
+                        <option value="ece">
+                            Electronics and Communication
+                        </option>
+
+                        <option value="me">
+                            Mechanical Engineering
+                        </option>
+
+                        <option value="civil">
+                            Civil Engineering
+                        </option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="phone">Phone Number:</label>
+
+                    <input type="tel" id="phone" name="phone" required pattern="[0-9]{10}" minlength="10" maxlength="10"
+                        placeholder="10-digit phone number">
+                </div>
+
+                <div>
+                    <label for="age">Age:</label>
+
+                    <input type="number" id="age" name="age" required min="16" max="35">
+                </div>
+
+                <button type="submit">Register</button>
+
+            </form>
+        </section>
+        <section id="results">
+            <h2>Student Results</h2>
+
+            <table>
+
+                <caption>Academic Performance of Students</caption>
+
+                <thead>
+                    <tr>
+                        <th rowspan="2" scope="col">Roll Number</th>
+                        <th rowspan="2" scope="col">Student Name</th>
+                        <th colspan="3" scope="colgroup">Subject Marks</th>
+                        <th rowspan="2" scope="col">Total</th>
+                    </tr>
+
+                    <tr>
+                        <th scope="col">HTML</th>
+                        <th scope="col">CSS</th>
+                        <th scope="col">JavaScript</th>
+                    </tr>
+                </thead>
+
+
+                <tbody>
+                    <tr>
+                        <th scope="row">101</th>
+                        <td>Arun</td>
+                        <td>85</td>
+                        <td>90</td>
+                        <td>80</td>
+                        <td>255</td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">102</th>
+                        <td>Rahul</td>
+                        <td>75</td>
+                        <td>80</td>
+                        <td>90</td>
+                        <td>245</td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">103</th>
+                        <td>Meera</td>
+                        <td>90</td>
+                        <td>85</td>
+                        <td>95</td>
+                        <td>270</td>
+                    </tr>
+                </tbody>
+
+
+                <tfoot>
+                    <tr>
+                        <th colspan="2" scope="row">Class Total</th>
+                        <td>250</td>
+                        <td>255</td>
+                        <td>265</td>
+                        <td>770</td>
+                    </tr>
+                </tfoot>
+
+            </table>
+        </section>
+
+
+        <section id="media">
+            <h2>Campus Media</h2>
+
+            <h3>Welcome Audio</h3>
+
+            <audio controls>
+                <source src="media/welcome.mp3" type="audio/mpeg">
+                Your browser does not support audio playback.
+            </audio>
+
+            <h3>Campus Tour</h3>
+
+            <video width="600" controls poster="images/campus.png">
+                <source src="media/campus-tour.mp4" type="video/mp4">
+
+                <track src="media/captions.vtt" kind="captions" srclang="en" label="English" default>
+
+                Your browser does not support video playback.
+            </video>
+        </section>
+
+    </main>
+
+
+    <footer>
+        <p>&copy; 2026 Student Portal. All rights reserved.</p>
+    </footer>
+
+</body>
+
+</html>
+```

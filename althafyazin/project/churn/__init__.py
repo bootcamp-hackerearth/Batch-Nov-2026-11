@@ -1,14 +1,11 @@
-
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, render_template
 from sqlalchemy import URL
 
 from churn.extensions import db, migrate
-
-from flask import Flask, render_template
 
 
 def create_app(test_config=None):
@@ -42,12 +39,14 @@ def create_app(test_config=None):
     # Initialize Flask-Migrate
     migrate.init_app(app, db)
 
+    # Import API blueprints
     from churn.api.training_runs import training_runs_bp
     from churn.api.customer_scores import customer_scores_bp
     from churn.api.model_metrics import model_metrics_bp
     from churn.api.campaigns import campaigns_bp
     from churn.api.scoring import scoring_bp
 
+    # Register API blueprints
     app.register_blueprint(
         training_runs_bp,
         url_prefix="/api/v1"
@@ -73,8 +72,14 @@ def create_app(test_config=None):
         url_prefix="/api/v1"
     )
 
+    # Dashboard page
     @app.get("/")
     def home():
         return render_template("base.html")
+
+    # Training Runs page
+    @app.get("/training-runs")
+    def training_runs_page():
+        return render_template("training_runs.html")
 
     return app

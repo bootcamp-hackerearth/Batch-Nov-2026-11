@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}
+Training Runs | RET-CP-05
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-7 col-md-9">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header bg-primary text-white">
+
+                    <h4 class="mb-0">
+                        Create Training Run
+                    </h4>
+
+                </div>
+
+                <div class="card-body">
+
+                    <p class="text-muted mb-4">
+                        Configure the training period and submit
+                        a new model training run.
+                    </p>
+
+                    <!-- Training Runs Form -->
+                    <form id="trainingRunsForm" action="{{ url_for('training_runs.create_training_run') }}"
+                        method="POST">
+
+                        <!-- Training End Date -->
+                        <div class="mb-3">
+
+                            <label for="train_end" class="form-label">
+                                Training End Date
+                            </label>
+
+                            <input type="date" class="form-control" id="train_end" name="train_end" required>
+
+                            <div class="form-text">
+                                Select the final date of the training data.
+                            </div>
+
+                        </div>
+
+
+                        <!-- Validation Months -->
+                        <div class="mb-3">
+
+                            <label for="valid_months" class="form-label">
+                                Validation Months
+                            </label>
+
+                            <input type="number" class="form-control" id="valid_months" name="valid_months" value="2"
+                                min="1" step="1" required>
+
+                            <div class="form-text">
+                                Number of months used for validation.
+                            </div>
+
+                        </div>
+
+
+                        <!-- Test Months -->
+                        <div class="mb-3">
+
+                            <label for="test_months" class="form-label">
+                                Test Months
+                            </label>
+
+                            <input type="number" class="form-control" id="test_months" name="test_months" value="2"
+                                min="1" step="1" required>
+
+                            <div class="form-text">
+                                Number of months used for testing.
+                            </div>
+
+                        </div>
+
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary" id="submitButton">
+                            Start Training
+                        </button>
+
+                    </form>
+
+
+                    <!-- API Response Message -->
+                    <div id="responseMessage" class="alert mt-4 d-none" role="alert" aria-live="polite">
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- JavaScript for API Submission -->
+<script>
+
+    const trainingRunsForm =
+        document.getElementById("trainingRunsForm");
+
+    const responseMessage =
+        document.getElementById("responseMessage");
+
+    const submitButton =
+        document.getElementById("submitButton");
+
+
+    trainingRunsForm.addEventListener("submit", async function (event) {
+
+        // Prevent normal form submission
+        event.preventDefault();
+
+        // Read form values
+        const trainEnd =
+            document.getElementById("train_end").value;
+
+        const validMonths =
+            Number(document.getElementById("valid_months").value);
+
+        const testMonths =
+            Number(document.getElementById("test_months").value);
+
+
+        // Prepare JSON data
+        const requestData = {
+
+            train_end: trainEnd,
+
+            valid_months: validMonths,
+
+            test_months: testMonths
+
+        };
+
+
+        // Show loading state
+        submitButton.disabled = true;
+        submitButton.textContent = "Starting Training...";
+
+        responseMessage.className = "alert alert-info mt-4";
+        responseMessage.textContent = "Submitting training request...";
+
+
+        try {
+
+            // Send POST request to Flask API
+            const response = await fetch(
+                "{{ url_for('training_runs.create_training_run') }}",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(requestData)
+                }
+            );
+
+
+            // Read JSON response
+            const result = await response.json();
+
+
+            // Handle successful response
+            if (response.status === 202) {
+
+                responseMessage.className =
+                    "alert alert-success mt-4";
+
+                responseMessage.innerHTML = `
+                    <strong>Training run created successfully!</strong>
+                    <br>
+                    Run ID: ${result.run_id}
+                `;
+
+            }
+
+            // Handle API errors
+            else {
+
+                responseMessage.className =
+                    "alert alert-danger mt-4";
+
+                responseMessage.textContent =
+                    result.error || "Unable to create training run.";
+
+            }
+
+        }
+
+        catch (error) {
+
+            responseMessage.className =
+                "alert alert-danger mt-4";
+
+            responseMessage.textContent =
+                "Unable to connect to the server. Please try again.";
+
+            console.error("Training request failed:", error);
+
+        }
+
+        finally {
+
+            // Restore button
+            submitButton.disabled = false;
+            submitButton.textContent = "Start Training";
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}
