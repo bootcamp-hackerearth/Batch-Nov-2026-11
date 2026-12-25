@@ -1,0 +1,29 @@
+{
+    "info":
+      {
+        "name":"W4D1 Flask HTTP Basics",
+        "schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+        "variable":[{"key":"baseUrl",
+        "value":"http://127.0.0.1:5000"}],
+        "item":[{"name":"Hello route (200)",
+        "request":{"method":"GET","url":"{{baseUrl}}/"}},
+        {
+            "name":"GET JSON endpoint (200)",
+        "request":{"method":"GET",
+        "url":"{{baseUrl}}/api/echo"}},
+        {
+            "name":"POST valid JSON (201)",
+        "request":{"method":"POST",
+        "header":[{"key":"Content-Type",
+        "value":"application/json"}],
+        "body":{"mode":"raw",
+        "raw":"{\"topic\":\"Flask\",\"day\":1}"},
+        "url":"{{baseUrl}}/api/echo"}},
+        {"name":"POST invalid JSON (400)",
+        "request":{"method":"POST",
+        "header":[{"key":"Content-Type",
+        "value":"application/json"}],
+        "body":{"mode":"raw","raw":"[]"},
+        "url":"{{baseUrl}}/api/echo"}
+        }]
+    }

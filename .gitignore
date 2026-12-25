@@ -29,3 +29,5 @@ Thumbs.db
 
 # Generated datasets
 data/*.csv
+# Generated model files
+ChurnPrediction/saved_models/*.joblib

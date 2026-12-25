@@ -1,0 +1,17 @@
+{"info":
+{"name":"W4D2 App Factory and Blueprint",
+"schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+"variable":[{"key":"baseUrl","value":"http://127.0.0.1:5000"}],
+"item":[{"name":"Factory hello route",
+"request":{"method":"GET",
+"url":"{{baseUrl}}/"}},
+{"name":"Student blueprint ping",
+"request":{"method":"GET","url":"{{baseUrl}}/api/students/ping"}},
+{"name":"Student blueprint GET",
+"request":{"method":"GET","url":"{{baseUrl}}/api/students"}},
+{"name":"Student blueprint POST",
+"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],
+"body":{"mode":"raw",
+"raw":"{\"name\":\"Mina\"}"},
+"url":"{{baseUrl}}/api/students"}}]
+}

@@ -1,0 +1,40 @@
+{
+    "info":{
+        "name":"W4D3 Student CRUD Validation CORS",
+        "schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+        "variable":[{"key":"baseUrl","value":"http://127.0.0.1:5000"},
+        {"key":"studentId","value":"1"}],
+        "item":[{"name":"List (200)",
+        "request":{"method":"GET",
+        "url":"{{baseUrl}}/api/students"}},
+        {
+            "name":"Create (201)",
+            "request":{"method":"POST",
+            "header":[{"key":"Content-Type","value":"application/json"}],
+            "body":{"mode":"raw",
+            "raw":"{\"name\":\"Mina Shah\",\"email\":\"mina@example.test\",\"age\":22}"},
+            "url":"{{baseUrl}}/api/students"}},
+            {
+                "name":"Create invalid (400)",
+                "request":{"method":"POST",
+                "header":[{"key":"Content-Type","value":"application/json"}],
+                "body":{"mode":"raw","raw":"{\"name\":\"\",\"email\":\"wrong\",\"age\":0}"},
+                "url":"{{baseUrl}}/api/students"}},
+                {
+                    "name":"Read (200)",
+                    "request":{"method":"GET",
+                    "url":"{{baseUrl}}/api/students/{{studentId}}"}},
+                    {
+                        "name":"Update (200)",
+                        "request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],
+                        "body":{"mode":"raw","raw":"{\"name\":\"Mina Shah\",\"email\":\"mina@example.test\",\"age\":23}"},
+                        "url":"{{baseUrl}}/api/students/{{studentId}}"}},
+                        {
+                            "name":"Delete (204)",
+                            "request":{"method":"DELETE",
+                            "url":"{{baseUrl}}/api/students/{{studentId}}"}},
+                            {
+                                "name":"Missing ID (404)",
+                                "request":{"method":"GET",
+                                "url":"{{baseUrl}}/api/students/98765"}}]
+                            }
