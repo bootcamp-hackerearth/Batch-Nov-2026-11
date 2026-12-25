@@ -75,6 +75,8 @@ def _build_top_reasons(row: SnapshotFeature, features: list[str]) -> tuple[str, 
 
 
 def score_latest_snapshots(
+    
+    
     snapshot_date: date | None = None,
     model_path: Path = DEFAULT_MODEL_PATH,
 ) -> dict[str, Any]:

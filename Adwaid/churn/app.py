@@ -28,7 +28,7 @@ app.register_blueprint(uplift_bp)
 
 @app.route("/")
 def home():
-    return "Churn DB Running"
+    return "Running successfully. Use the API endpoints to interact with the churn model"
 
 
 if __name__ == "__main__":
