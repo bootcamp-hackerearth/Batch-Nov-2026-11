@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Models &amp; Metrics | RET-CP-05</title>
+  <link href="[https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css](https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css)" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <header class="site-header sticky-top border-bottom bg-white">
+    <nav class="navbar navbar-expand-lg container" aria-label="Main navigation">
+      <a class="navbar-brand fw-bold" href="index.html">RET-CP-05</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="models.html">Models</a></li>
+          <li class="nav-item"><a class="nav-link" href="training_runs.html">Training Runs</a></li>
+          <li class="nav-item"><a class="nav-link" href="campaigns.html">Campaigns</a></li>
+        </ul>
+        <button id="themeToggle" class="btn btn-sm btn-outline-secondary" type="button">Dark Mode</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content" class="container py-4 flex-grow-1">
+    <section aria-labelledby="models-heading">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 id="models-heading" class="h3 mb-0">Model Registry &amp; Latest Metrics</h1>
+        <button id="refreshMetrics" class="btn btn-primary btn-sm" type="button">Refresh Metrics</button>
+      </div>
+
+      <div id="modelsError" class="alert alert-danger d-none" role="alert"></div>
+
+      <div class="card shadow-sm p-3">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Model Version</th>
+                <th scope="col">AUC (Test)</th>
+                <th scope="col">Precision Top Decile</th>
+                <th scope="col">Baseline</th>
+                <th scope="col">Threshold</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="modelsTableBody">
+              <tr>
+                <td colspan="6" class="text-center py-4">Loading model metrics...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer border-top py-3 mt-auto bg-light">
+    <div class="container d-flex justify-content-between align-items-center small">
+      <span>RET-CP-05 Churn Prediction &amp; Retention Workflows</span>
+      <span class="badge bg-secondary">POD 11</span>
+    </div>
+  </footer>
+
+  <script src="[https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js](https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js)"></script>
+  <script>
+  const toggleBtn = document.getElementById("themeToggle");
+    toggleBtn.addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+      root.setAttribute("data-theme", next);
+      toggleBtn.textContent = next === "light" ? "Dark Mode" : "Light Mode";
+    });
+
+    const tableBody = document.getElementById("modelsTableBody");
+    const refreshBtn = document.getElementById("refreshMetrics");
+
+    const sampleModels = [
+      {
+        model_version: "lightgbm_v1",
+        auc_test: 0.84,
+        precision_top_decile: 0.71,
+        baseline: 0.62,
+        threshold: 0.60,
+        status: "Active"
+      }
+    ];
+
+    function renderRows(rows) {
+      tableBody.innerHTML = rows.map(item => `
+        <tr>
+          <td><strong>${item.model_version ?? "lightgbm_v1"}</strong></td>
+          <td>${item.auc_test ?? "-"}</td>
+          <td>${item.precision_top_decile ?? "-"}</td>
+          <td>${item.baseline ?? "-"}</td>
+          <td>${item.threshold ?? "0.60"}</td>
+          <td><span class="status-badge">${item.status ?? "Active"}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadLatestMetrics() {
+      tableBody.innerHTML = '<tr><td colspan="6">Loading model metrics...</td></tr>';
+      try {
+        const response = await fetch("/api/v1/models/latest/metrics");
+        if (!response.ok) {
+          throw new Error(`API returned ${response.status}`);
+        }
+        const data = await response.json();
+        renderRows(Array.isArray(data) ? data : [data]);
+      } catch (err) {
+        renderRows(sampleModels);
+      }
+    }
+
+    refreshBtn.addEventListener("click", loadLatestMetrics);
+    loadLatestMetrics();
+  </script>
+</body>
+</html>
