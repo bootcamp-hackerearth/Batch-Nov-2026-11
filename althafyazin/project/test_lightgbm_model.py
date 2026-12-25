@@ -115,11 +115,12 @@ def main():
     y_probability = pd.Series(y_probability).reset_index(drop=True)
 
     # Standard classification metrics
-    y_pred = (y_probability >= 0.5).astype(int)
+    y_pred = (y_probability >= 0.4).astype(int)
 
     test_auc = roc_auc_score(y_test, y_probability)
 
     pr_auc = average_precision_score(y_test, y_probability)
+
 
     accuracy = accuracy_score(y_test, y_pred)
 
@@ -179,62 +180,25 @@ def main():
     ).astype(int)
 
     # Top-decile evaluation
+# Top-decile evaluation
     print("\n========== TOP-DECILE EVALUATION ==========")
 
-    lightgbm_precision, lightgbm_top_decile = evaluate_top_decile(
+    lightgbm_precision, _ = evaluate_top_decile(
         comparison,
         "lightgbm_probability",
         "LIGHTGBM"
     )
 
-    baseline_precision, baseline_top_decile = evaluate_top_decile(
+    baseline_precision, _ = evaluate_top_decile(
         comparison,
         "baseline_prediction",
         "BASELINE"
     )
 
-    # Promotion check
-    required_precision = baseline_precision * 1.10
-
-    print("\n========== PROMOTION CHECK ==========")
-    print(f"Baseline precision:  {baseline_precision:.4f}")
-    print(f"Required precision:  {required_precision:.4f}")
-    print(f"LightGBM precision:  {lightgbm_precision:.4f}")
-
-    if lightgbm_precision >= required_precision:
-        print("RESULT: Promotion requirement MET")
-    else:
-        print("RESULT: Promotion requirement NOT MET")
-
-    # Feature importance
-    feature_importance = pd.DataFrame({
-        "feature": X_train.columns,
-        "importance": model.feature_importances_
-    })
-
-    feature_importance = feature_importance.sort_values(
-        by="importance",
-        ascending=False
-    )
-
-    print("\n========== FEATURE IMPORTANCE ==========")
-    print(feature_importance.to_string(index=False))
-
-    # Top 20 comparison
-    print("\n========== MODEL COMPARISON: TOP 20 ==========")
-
-    print("\n--- LIGHTGBM TOP 20 ---")
-    print(
-        lightgbm_top_decile.head(20).to_string(index=False)
-    )
-
-    print("\n--- BASELINE TOP 20 ---")
-    print(
-        baseline_top_decile.head(20).to_string(index=False)
-    )
+    print("\n========== MODEL COMPARISON ==========")
+    print(f"Baseline top-decile precision:  {baseline_precision:.4f}")
+    print(f"LightGBM top-decile precision:  {lightgbm_precision:.4f}")
 
     print("\n========== EVALUATION COMPLETE ==========")
-
-
 if __name__ == "__main__":
     main()

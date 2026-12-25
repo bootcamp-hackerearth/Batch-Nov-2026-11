@@ -1,4 +1,3 @@
-
 import pandas as pd
 
 
@@ -152,6 +151,7 @@ def prepare_datasets(
     X_valid = X_valid.fillna(medians)
     X_test = X_test.fillna(medians)
 
+    # Verify that no missing values remain.
     if (
         X_train.isnull().any().any()
         or X_valid.isnull().any().any()
@@ -161,7 +161,20 @@ def prepare_datasets(
             "Missing values remain after preprocessing."
         )
 
-    result = (
+    # Return seven values when medians are requested.
+    if return_medians:
+        return (
+            X_train,
+            X_valid,
+            X_test,
+            y_train,
+            y_valid,
+            y_test,
+            medians
+        )
+
+    # Otherwise, return six values.
+    return (
         X_train,
         X_valid,
         X_test,
@@ -169,8 +182,3 @@ def prepare_datasets(
         y_valid,
         y_test
     )
-
-    if return_medians:
-        return result + (medians,)
-
-    return result
