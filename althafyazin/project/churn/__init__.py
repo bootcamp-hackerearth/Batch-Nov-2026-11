@@ -8,6 +8,8 @@ from sqlalchemy import URL
 
 from churn.extensions import db, migrate
 
+from flask import Flask, render_template
+
 
 def create_app(test_config=None):
 
@@ -70,5 +72,9 @@ def create_app(test_config=None):
         scoring_bp,
         url_prefix="/api/v1"
     )
+
+    @app.get("/")
+    def home():
+        return render_template("base.html")
 
     return app
