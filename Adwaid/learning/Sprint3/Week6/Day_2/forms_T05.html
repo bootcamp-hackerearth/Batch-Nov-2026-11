@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration</title>
+</head>
+<body>
+  <main>
+    <section>
+      <h1>Student Registration</h1>
+      <form action="#" method="post">
+        <div>
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" name="full_name" required minlength="3" maxlength="50">
+        </div>
+        <div>
+          <label for="studentId">Student ID (STU001)</label>
+          <input type="text" id="studentId" name="student_id" required pattern="^STU[0-9]{3}$">
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required>
+        </div>
+        <div>
+          <label for="age">Age</label>
+          <input type="number" id="age" name="age" required min="18" max="60">
+        </div>
+        <button type="submit">Register</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Enrollment Totals</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Track</th>
+            <th scope="col">Students</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Python Full-Stack</td>
+            <td>28</td>
+          </tr>
+          <tr>
+            <td>Data Engineering</td>
+            <td>19</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td>47</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
