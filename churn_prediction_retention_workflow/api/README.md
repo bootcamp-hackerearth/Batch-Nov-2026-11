@@ -148,12 +148,12 @@ Example request:
 
 ```json
 {
-  "campaign_id": "CAMPAIGN_001",
-  "entered_at": "2026-06-30",
-  "control_pct": 20,
-  "min_probability": 0.6,
-  "bands": ["Gold", "Platinum"],
-  "seed": 42
+    "campaign_id": "CAMPAIGN_DEMO_03",
+    "entered_at": "2026-12-22",
+    "control_pct": 20,
+    "min_probability": 0.15,
+    "bands": ["Gold", "Platinum"],
+    "seed": 42
 }
 ```
 
