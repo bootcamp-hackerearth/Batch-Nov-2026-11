@@ -10,8 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
-
+from flask import Flask, jsonify, request, render_template
 from extensions import db, migrate
 
 from database import (
@@ -45,8 +44,11 @@ load_dotenv()
 
 
 # Initialize Flask application
-app = Flask(__name__)
-
+app = Flask(
+    __name__,
+    template_folder="../templates",
+    static_folder="../static"
+)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -86,6 +88,10 @@ def home():
         "message": "Customer Churn Prediction API is running",
         "status": "success"
     }), 200
+    
+@app.route("/dashboard", methods=["GET"])
+def dashboard():
+    return render_template("base.html")
 
 
 @app.route("/api/v1/health", methods=["GET"])
