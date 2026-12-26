@@ -94,6 +94,10 @@ def dashboard():
     return render_template("base.html")
 
 
+@app.route("/training", methods=["GET"])
+def training_page():
+    return render_template("training.html")
+
 @app.route("/api/v1/health", methods=["GET"])
 def health_check():
     return jsonify({"status": "healthy"}), 200

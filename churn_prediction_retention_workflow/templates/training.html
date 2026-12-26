@@ -1,0 +1,103 @@
+
+{% extends "base.html" %}
+
+{% block title %}Training Runs | ChurnGuard AI{% endblock %}
+
+{% block content %}
+
+<section class="training-section">
+
+    <div class="mb-4">
+        <h1 class="fw-bold">Model Training</h1>
+        <p class="text-muted">
+            Configure and start a new customer churn prediction model training run.
+        </p>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            <h4 class="mb-4">Training Configuration</h4>
+
+            <form id="trainingForm">
+
+                <!-- Training End Date -->
+                <div class="mb-3">
+                    <label for="trainEnd" class="form-label">
+                        Training End Date
+                    </label>
+
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="trainEnd"
+                        name="train_end"
+                        required
+                    >
+
+                    <div class="form-text">
+                        Select the final date for the training dataset.
+                    </div>
+                </div>
+
+                <!-- Validation Months -->
+                <div class="mb-3">
+                    <label for="validMonths" class="form-label">
+                        Validation Months
+                    </label>
+
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="validMonths"
+                        name="valid_months"
+                        min="1"
+                        step="1"
+                        value="2"
+                        required
+                    >
+                </div>
+
+                <!-- Test Months -->
+                <div class="mb-4">
+                    <label for="testMonths" class="form-label">
+                        Test Months
+                    </label>
+
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="testMonths"
+                        name="test_months"
+                        min="1"
+                        step="1"
+                        value="2"
+                        required
+                    >
+                </div>
+
+                <!-- Submit Button -->
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    id="submitTraining"
+                >
+                    Start Training
+                </button>
+
+            </form>
+
+            <!-- API Response -->
+            <div
+                id="trainingResult"
+                class="mt-4"
+                role="status"
+                aria-live="polite"
+            ></div>
+
+        </div>
+    </div>
+
+</section>
+
+{% endblock %}
