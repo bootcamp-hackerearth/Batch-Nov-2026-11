@@ -36,8 +36,16 @@ body {
     transition: color 0.2s ease;
 }
 
-.nav-link:hover {
+.nav-link:hover,
+.nav-link:focus-visible {
     color: #ffffff;
+}
+
+.navbar-toggler:focus-visible,
+.btn:focus-visible,
+.form-control:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 3px;
 }
 
 /* Main Content */
@@ -62,10 +70,49 @@ main {
     color: var(--muted-color);
 }
 
+/* Training Form */
+.training-card {
+    padding: 1.5rem;
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
 /* Footer */
 .site-footer {
     padding: 1.25rem 0;
     margin-top: 2rem;
     background-color: var(--footer-color);
     color: #cbd5e1;
+    text-align: center;
+}
+
+/* Tablet and Smaller Screens */
+@media (max-width: 768px) {
+    .welcome-section {
+        padding: 1.5rem;
+    }
+
+    .training-card {
+        padding: 1.25rem;
+    }
+}
+
+/* Mobile Screens */
+@media (max-width: 576px) {
+    .welcome-section {
+        padding: 1.25rem;
+    }
+
+    .welcome-section h1 {
+        font-size: 1.75rem;
+    }
+
+    .training-card {
+        padding: 1rem;
+    }
+
+    .site-footer {
+        padding: 1rem 0.75rem;
+    }
 }
