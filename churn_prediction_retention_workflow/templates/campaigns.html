@@ -1,0 +1,121 @@
+
+{% extends "base.html" %}
+
+{% block title %}Create Campaign | ChurnGuard AI{% endblock %}
+
+{% block content %}
+
+<section class="welcome-section mb-4">
+    <h1>Create Campaign</h1>
+    <p>Configure a customer retention campaign and assign eligible customers to treatment and control groups.</p>
+</section>
+
+<div class="training-card">
+    <form id="campaignForm">
+
+        <div class="mb-3">
+            <label for="campaignId" class="form-label">Campaign ID</label>
+            <input
+                type="text"
+                class="form-control"
+                id="campaignId"
+                name="campaign_id"
+                placeholder="Example: CAMPAIGN_001"
+                required
+            >
+        </div>
+
+        <div class="mb-3">
+            <label for="enteredAt" class="form-label">Entered At</label>
+            <input
+                type="date"
+                class="form-control"
+                id="enteredAt"
+                name="entered_at"
+                required
+            >
+        </div>
+
+        <div class="mb-3">
+            <label for="controlPct" class="form-label">Control Percentage</label>
+            <input
+                type="number"
+                class="form-control"
+                id="controlPct"
+                name="control_pct"
+                min="10"
+                max="50"
+                step="1"
+                value="20"
+                required
+            >
+            <div class="form-text">Enter a whole number between 10 and 50.</div>
+        </div>
+
+        <div class="mb-3">
+            <label for="minProbability" class="form-label">Minimum Probability</label>
+            <input
+                type="number"
+                class="form-control"
+                id="minProbability"
+                name="min_probability"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0.60"
+                required
+            >
+            <div class="form-text">Enter a probability between 0 and 1.</div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Eligible Customer Value Bands</label>
+
+            <div class="form-check">
+                <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="goldBand"
+                    name="bands"
+                    value="Gold"
+                    checked
+                >
+                <label class="form-check-label" for="goldBand">Gold</label>
+            </div>
+
+            <div class="form-check">
+                <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="platinumBand"
+                    name="bands"
+                    value="Platinum"
+                    checked
+                >
+                <label class="form-check-label" for="platinumBand">Platinum</label>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="seed" class="form-label">Random Seed</label>
+            <input
+                type="number"
+                class="form-control"
+                id="seed"
+                name="seed"
+                step="1"
+                value="42"
+                required
+            >
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitCampaign">
+            Create Campaign
+        </button>
+
+        <div id="campaignResult" class="mt-4" role="status" aria-live="polite"></div>
+
+    </form>
+</div>
+
+{% endblock %}

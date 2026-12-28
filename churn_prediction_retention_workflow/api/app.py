@@ -103,6 +103,10 @@ def training_page():
 def models_page():
     return render_template("models.html")
 
+@app.route("/campaigns", methods=["GET"])
+def campaigns_page():
+    return render_template("campaigns.html")
+
 
 @app.route("/api/v1/health", methods=["GET"])
 def health_check():

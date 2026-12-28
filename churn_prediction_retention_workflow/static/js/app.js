@@ -76,63 +76,152 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==========================================
+    // CAMPAIGNS FORM FUNCTIONALITY - DAY 31
+    // ==========================================
+
+    const campaignForm = document.getElementById("campaignForm");
+
+    if (campaignForm) {
+
+        const submitButton = document.getElementById("submitCampaign");
+        const resultBox = document.getElementById("campaignResult");
+
+        campaignForm.addEventListener("submit", async (event) => {
+
+            event.preventDefault();
+
+            if (!campaignForm.checkValidity()) {
+                campaignForm.reportValidity();
+                return;
+            }
+
+            const selectedBands = Array.from(
+                campaignForm.querySelectorAll(
+                    'input[name="bands"]:checked'
+                )
+            ).map(checkbox => checkbox.value);
+
+            if (selectedBands.length === 0) {
+                resultBox.className = "mt-4 alert alert-danger";
+                resultBox.textContent =
+                    "Please select at least one customer value band.";
+                return;
+            }
+
+            const payload = {
+                campaign_id: document.getElementById("campaignId").value.trim(),
+                entered_at: document.getElementById("enteredAt").value,
+                control_pct: Number(document.getElementById("controlPct").value),
+                min_probability: Number(document.getElementById("minProbability").value),
+                bands: selectedBands,
+                seed: Number(document.getElementById("seed").value)
+            };
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Creating Campaign...";
+
+            resultBox.className = "mt-4 alert alert-info";
+            resultBox.textContent = "Submitting campaign request...";
+
+            try {
+
+                const response = await fetch("/api/v1/campaigns", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || "Unable to create campaign."
+                    );
+                }
+
+                resultBox.className = "mt-4 alert alert-success";
+                resultBox.textContent =
+                    `Campaign created successfully! Eligible: ${data.eligible}, Treatment: ${data.treatment}, Control: ${data.control}`;
+
+            } catch (error) {
+
+                resultBox.className = "mt-4 alert alert-danger";
+                resultBox.textContent = error.message;
+
+            } finally {
+
+                submitButton.disabled = false;
+                submitButton.textContent = "Create Campaign";
+
+            }
+
+        });
+
+    }
+
+    // ==========================================
     // MODELS PAGE FUNCTIONALITY - DAY 29
     // ==========================================
 
     const modelsTableBody = document.getElementById("modelsTableBody");
 
     // Run only on the Models page
-    if (!modelsTableBody) {
-        return;
-    }
+    if (modelsTableBody) {
 
-    const modelsMessage = document.getElementById("modelsMessage");
+        const modelsMessage = document.getElementById("modelsMessage");
 
-    // Load latest model metrics
-    async function loadLatestModelMetrics() {
+        // Load latest model metrics
+        async function loadLatestModelMetrics() {
 
-        modelsMessage.className = "mt-3 alert alert-info";
-        modelsMessage.textContent = "Loading latest model metrics...";
+            modelsMessage.className = "mt-3 alert alert-info";
+            modelsMessage.textContent = "Loading latest model metrics...";
 
-        try {
+            try {
 
-            const response = await fetch("/api/v1/models/latest/metrics");
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Unable to load model metrics."
+                const response = await fetch(
+                    "/api/v1/models/latest/metrics"
                 );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || "Unable to load model metrics."
+                    );
+                }
+
+                modelsTableBody.innerHTML = `
+                    <tr>
+                        <td>AUC Test</td>
+                        <td>${data.auc_test}</td>
+                    </tr>
+                    <tr>
+                        <td>Baseline Precision (Top Decile)</td>
+                        <td>${data.baseline_precision_top_decile}</td>
+                    </tr>
+                    <tr>
+                        <td>Model Precision (Top Decile)</td>
+                        <td>${data.precision_top_decile}</td>
+                    </tr>
+                `;
+
+                modelsMessage.className = "mt-3 alert alert-success";
+                modelsMessage.textContent =
+                    "Model metrics loaded successfully.";
+
+            } catch (error) {
+
+                modelsMessage.className = "mt-3 alert alert-danger";
+                modelsMessage.textContent = error.message;
+
             }
-
-            modelsTableBody.innerHTML = `
-                <tr>
-                    <td>AUC Test</td>
-                    <td>${data.auc_test}</td>
-                </tr>
-                <tr>
-                    <td>Baseline Precision (Top Decile)</td>
-                    <td>${data.baseline_precision_top_decile}</td>
-                </tr>
-                <tr>
-                    <td>Model Precision (Top Decile)</td>
-                    <td>${data.precision_top_decile}</td>
-                </tr>
-            `;
-
-            modelsMessage.className = "mt-3 alert alert-success";
-            modelsMessage.textContent = "Model metrics loaded successfully.";
-
-        } catch (error) {
-
-            modelsMessage.className = "mt-3 alert alert-danger";
-            modelsMessage.textContent = error.message;
 
         }
 
-    }
+        loadLatestModelMetrics();
 
-    loadLatestModelMetrics();
+    }
 
 });
