@@ -1,0 +1,273 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+
+html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+}
+
+
+
+body {
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
+    background-color: #f2f5f9;
+    color: #333;
+    padding: 1rem;
+}
+
+
+
+h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+h2 {
+    color: #24527a;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+h3 {
+    color: #24527a;
+    margin-bottom: 0.5rem;
+}
+
+p {
+    margin-bottom: 0.8rem;
+}
+
+
+
+.site-header {
+    background-color: #1e3a5f;
+    color: white;
+    text-align: center;
+    padding: 2rem;
+    margin-bottom: 1rem;
+    border-radius: 0.5rem;
+}
+
+.site-header h1 {
+    color: white;
+}
+
+
+
+.navbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    background-color: #24527a;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    border-radius: 0.5rem;
+}
+
+.navbar a {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.navbar a:hover {
+    text-decoration: underline;
+}
+
+
+.card {
+    background-color: white;
+    padding: 1.5rem;
+    border: 1px solid #d0d7e2;
+    border-radius: 0.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+
+
+
+#registration {
+    background-color: #edf4ff;
+}
+
+
+
+.image-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+figure {
+    flex: 1 1 250px;
+}
+
+figure img {
+    width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+figcaption {
+    text-align: center;
+    margin-top: 0.5rem;
+}
+
+
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+label,
+legend {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 0.4rem;
+}
+
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+input[type="tel"],
+input[type="number"],
+select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #999;
+    border-radius: 0.3rem;
+    font-size: 1rem;
+}
+
+
+
+input:focus,
+select:focus {
+    outline: 2px solid #2474c6;
+    outline-offset: 2px;
+    border-color: #2474c6;
+}
+
+
+fieldset {
+    border: 1px solid #bbb;
+    border-radius: 0.3rem;
+    padding: 1rem;
+}
+
+.radio-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-right: 1rem;
+}
+
+
+.submit-btn {
+    background-color: #1769aa;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.3rem;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.submit-btn:hover {
+    background-color: #104c80;
+}
+
+
+
+.success-message {
+    display: none;
+    color: #155724;
+    background-color: #d4edda;
+    border: 1px solid #a3d9ad;
+    padding: 1rem;
+    margin-top: 1rem;
+    border-radius: 0.3rem;
+    font-weight: bold;
+}
+
+
+.success-message.show {
+    display: block;
+}
+
+
+
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th,
+td {
+    border: 1px solid #ccc;
+    padding: 0.75rem;
+    text-align: left;
+}
+
+thead {
+    background-color: #e8eef5;
+}
+
+tfoot {
+    background-color: #e8eef5;
+    font-weight: bold;
+}
+
+
+
+audio,
+video {
+    max-width: 100%;
+    margin-bottom: 1rem;
+}
+
+
+
+footer {
+    background-color: #1e3a5f;
+    color: white;
+    text-align: center;
+    padding: 1rem;
+    margin-top: 1.5rem;
+    border-radius: 0.5rem;
+}
+
+
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 0.5rem;
+    }
+
+    .site-header {
+        padding: 1rem;
+    }
+
+    .navbar {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .card {
+        padding: 1rem;
+    }
+}

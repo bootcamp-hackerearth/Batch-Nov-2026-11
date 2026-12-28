@@ -82,4 +82,9 @@ def create_app(test_config=None):
     def training_runs_page():
         return render_template("training_runs.html")
 
+    # Models page
+    @app.get("/models")
+    def models_page():
+        return render_template("models.html")
+
     return app

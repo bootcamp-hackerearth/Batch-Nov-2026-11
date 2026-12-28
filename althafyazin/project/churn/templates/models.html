@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}
+Models | RET-CP-05
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-10">
+
+            <!-- Page Heading -->
+            <div class="mb-4">
+                <h2>Latest Model Metrics</h2>
+
+                <p class="text-muted">
+                    View the evaluation metrics of the most recently trained model.
+                </p>
+            </div>
+
+            <!-- Metrics Card -->
+            <div class="card shadow-sm">
+
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Model Performance</h5>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- Loading Message -->
+                    <div id="loadingMessage" class="alert alert-info" role="status">
+                        Loading model metrics...
+                    </div>
+
+                    <!-- Error Message -->
+                    <div id="errorMessage" class="alert alert-danger d-none" role="alert">
+                    </div>
+
+                    <!-- Metrics Table -->
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered table-striped
+                                      table-hover align-middle">
+
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">Metric</th>
+                                    <th scope="col">Value</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="metricsTableBody">
+
+                                <tr>
+                                    <td>Test ROC-AUC</td>
+                                    <td id="aucValue">Loading...</td>
+                                </tr>
+
+                                <tr>
+                                    <td>Top-Decile Precision</td>
+                                    <td id="precisionValue">Loading...</td>
+                                </tr>
+
+                                <tr>
+                                    <td>Baseline Top-Decile Precision</td>
+                                    <td id="baselineValue">Loading...</td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <!-- Refresh Button -->
+                    <button type="button" class="btn btn-primary" id="refreshButton">
+                        Refresh Metrics
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- JavaScript: Fetch Latest Model Metrics -->
+<script>
+
+    const loadingMessage =
+        document.getElementById("loadingMessage");
+
+    const errorMessage =
+        document.getElementById("errorMessage");
+
+    const refreshButton =
+        document.getElementById("refreshButton");
+
+
+    // Format metric values
+    function formatAuc(value) {
+
+        if (value === null || value === undefined) {
+            return "Not available";
+        }
+
+        return Number(value).toFixed(4);
+    }
+
+
+    function formatPrecision(value) {
+
+        if (value === null || value === undefined) {
+            return "Not available";
+        }
+
+        return (Number(value) * 100).toFixed(2) + "%";
+    }
+
+
+    // Fetch metrics from Flask API
+    async function loadModelMetrics() {
+
+        loadingMessage.classList.remove("d-none");
+        errorMessage.classList.add("d-none");
+
+        loadingMessage.textContent = "Loading model metrics...";
+
+        refreshButton.disabled = true;
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('model_metrics.get_latest_model_metrics') }}"
+            );
+
+            const result = await response.json();
+
+
+            // Handle API errors
+            if (!response.ok) {
+
+                throw new Error(
+                    result.error || "Unable to load model metrics."
+                );
+
+            }
+
+
+            // Display API values in the table
+            document.getElementById("aucValue").textContent =
+                formatAuc(result.auc_test);
+
+            document.getElementById("precisionValue").textContent =
+                formatPrecision(result.precision_top_decile);
+
+            document.getElementById("baselineValue").textContent =
+                formatPrecision(result.baseline_precision_top_decile);
+
+
+            loadingMessage.classList.add("d-none");
+
+        }
+
+        catch (error) {
+
+            errorMessage.textContent = error.message;
+
+            errorMessage.classList.remove("d-none");
+
+            document.getElementById("aucValue").textContent =
+                "Not available";
+
+            document.getElementById("precisionValue").textContent =
+                "Not available";
+
+            document.getElementById("baselineValue").textContent =
+                "Not available";
+
+            loadingMessage.classList.add("d-none");
+
+            console.error("Error loading model metrics:", error);
+
+        }
+
+        finally {
+
+            refreshButton.disabled = false;
+
+        }
+
+    }
+
+
+    // Refresh button
+    refreshButton.addEventListener(
+        "click",
+        loadModelMetrics
+    );
+
+
+    // Load metrics when the page opens
+    loadModelMetrics();
+
+</script>
+
+{% endblock %}
