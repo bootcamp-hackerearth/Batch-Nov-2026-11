@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | ChurnGuard AI{% endblock %}
+
+{% block content %}
+
+<section class="welcome-section mb-4">
+    <h1>Customer Churn Dashboard</h1>
+    <p>Monitor customer data, scoring activity, campaigns and model performance.</p>
+</section>
+
+<div class="row g-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Snapshot Features</h6>
+                <h2 id="snapshot-count">Loading...</h2>
+                <p class="mb-0">Total feature records</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Customer Scores</h6>
+                <h2 id="score-count">Loading...</h2>
+                <p class="mb-0">Total scored records</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Journey Assignments</h6>
+                <h2 id="journey-count">Loading...</h2>
+                <p class="mb-0">Total assigned customers</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Registered Models</h6>
+                <h2 id="model-count">Loading...</h2>
+                <p class="mb-0" id="model-status">Checking status...</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-4 mt-1">
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Journey Assignment Status</h5>
+
+                <p>Treatment Group:
+                    <strong id="treatment-count">Loading...</strong>
+                </p>
+
+                <p>Control Group:
+                    <strong id="control-count">Loading...</strong>
+                </p>
+
+                <p>90-Day Retention:
+                    <strong id="retained-count">Loading...</strong>
+                </p>
+
+                <p class="mb-0">Measured Retention Records:
+                    <strong id="measured-count">Loading...</strong>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Latest Model Performance</h5>
+
+                <p>Model Version:
+                    <strong id="latest-model">Loading...</strong>
+                </p>
+
+                <p>Test AUC:
+                    <strong id="model-auc">Loading...</strong>
+                </p>
+
+                <p>Precision Top Decile:
+                    <strong id="model-precision">Loading...</strong>
+                </p>
+
+                <p class="mb-0">Trained At:
+                    <strong id="model-trained-at">Loading...</strong>
+                </p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

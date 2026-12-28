@@ -6,6 +6,132 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("Customer Churn Prediction dashboard loaded.");
 
     // ==========================================
+    // DASHBOARD FUNCTIONALITY - DAY 33
+    // ==========================================
+
+    const snapshotCount = document.getElementById("snapshot-count");
+
+    // Run only on the Dashboard page
+    if (snapshotCount) {
+
+        async function loadDashboardMetrics() {
+
+            try {
+
+                const response = await fetch(
+                    "/api/v1/dashboard/metrics"
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || "Unable to load dashboard metrics."
+                    );
+                }
+
+                // Snapshot feature count
+                document.getElementById("snapshot-count").textContent =
+                    data.snapshot_feature.count.toLocaleString();
+
+                // Customer score count
+                document.getElementById("score-count").textContent =
+                    data.score.count.toLocaleString();
+
+                // Journey assignment count
+                document.getElementById("journey-count").textContent =
+                    data.journey_assignment.total.toLocaleString();
+
+                // Model registry count and status
+                document.getElementById("model-count").textContent =
+                    data.model_registry.total.toLocaleString();
+
+                document.getElementById("model-status").textContent =
+                    data.model_registry.status;
+
+                // Journey assignment details
+                document.getElementById("treatment-count").textContent =
+                    data.journey_assignment.treatment.toLocaleString();
+
+                document.getElementById("control-count").textContent =
+                    data.journey_assignment.control.toLocaleString();
+
+                document.getElementById("retained-count").textContent =
+                    data.journey_assignment.retained_90d.toLocaleString();
+
+                document.getElementById("measured-count").textContent =
+                    data.journey_assignment.retention_measured.toLocaleString();
+
+                // Latest model performance
+                if (data.model_registry.latest) {
+
+                    const model = data.model_registry.latest;
+
+                    document.getElementById("latest-model").textContent =
+                        model.model_version;
+
+                    document.getElementById("model-auc").textContent =
+                        model.auc_test.toFixed(4);
+
+                    document.getElementById("model-precision").textContent =
+                        model.precision_top_decile.toFixed(4);
+
+                    document.getElementById("model-trained-at").textContent =
+                        new Date(model.trained_at).toLocaleString();
+
+                } else {
+
+                    document.getElementById("latest-model").textContent =
+                        "No model available";
+
+                    document.getElementById("model-auc").textContent = "-";
+
+                    document.getElementById("model-precision").textContent =
+                        "-";
+
+                    document.getElementById("model-trained-at").textContent =
+                        "-";
+                }
+
+            } catch (error) {
+
+                console.error("Dashboard error:", error);
+
+                snapshotCount.textContent = "Unavailable";
+
+                const dashboardElements = [
+                    "score-count",
+                    "journey-count",
+                    "model-count",
+                    "treatment-count",
+                    "control-count",
+                    "retained-count",
+                    "measured-count",
+                    "latest-model",
+                    "model-auc",
+                    "model-precision",
+                    "model-trained-at",
+                    "model-status"
+                ];
+
+                dashboardElements.forEach(id => {
+                    const element = document.getElementById(id);
+
+                    if (element) {
+                        element.textContent = "Unavailable";
+                    }
+                });
+
+            }
+
+        }
+
+        loadDashboardMetrics();
+
+    }
+
+
+    // ==========================================
     // TRAINING FORM FUNCTIONALITY
     // ==========================================
 
@@ -74,6 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
     }
+
 
     // ==========================================
     // CAMPAIGNS FORM FUNCTIONALITY - DAY 31
@@ -160,6 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
     }
+
 
     // ==========================================
     // MODELS PAGE FUNCTIONALITY - DAY 29

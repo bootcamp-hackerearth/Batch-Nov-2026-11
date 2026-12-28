@@ -7,6 +7,7 @@ from datetime import date
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+
 import pandas as pd
 
 from dotenv import load_dotenv
@@ -23,7 +24,8 @@ from database import (
 from database.connection import SessionLocal
 from database.model_registry_model import ModelRegistryModel
 from database.journey_assignment_model import JourneyAssignmentModel
-
+from database.snapshot_feature_model import SnapshotFeatureModel
+from database.score_model import ScoreModel
 from models.training_service import train_model
 
 from journeys.journey_assignment import assign_journeys
@@ -91,7 +93,7 @@ def home():
     
 @app.route("/dashboard", methods=["GET"])
 def dashboard():
-    return render_template("base.html")
+    return render_template("dashboard.html")
 
 
 @app.route("/training", methods=["GET"])
@@ -111,7 +113,103 @@ def campaigns_page():
 @app.route("/api/v1/health", methods=["GET"])
 def health_check():
     return jsonify({"status": "healthy"}), 200
+@app.route("/api/v1/dashboard/metrics", methods=["GET"])
+def dashboard_metrics():
 
+    try:
+        with SessionLocal() as session:
+
+            # Snapshot feature counts
+            snapshot_count = session.query(
+                SnapshotFeatureModel
+            ).count()
+
+            # Score counts
+            score_count = session.query(
+                ScoreModel
+            ).count()
+
+            # Journey assignment counts
+            journey_count = session.query(
+                JourneyAssignmentModel
+            ).count()
+
+            treatment_count = session.query(
+                JourneyAssignmentModel
+            ).filter_by(group="treatment").count()
+
+            control_count = session.query(
+                JourneyAssignmentModel
+            ).filter_by(group="control").count()
+
+            retained_count = session.query(
+                JourneyAssignmentModel
+            ).filter(
+                JourneyAssignmentModel.retained_90d.is_(True)
+            ).count()
+
+            measured_count = session.query(
+                JourneyAssignmentModel
+            ).filter(
+                JourneyAssignmentModel.retained_90d.is_not(None)
+            ).count()
+
+            # Model registry counts
+            model_count = session.query(
+                ModelRegistryModel
+            ).count()
+
+            latest_model = (
+                session.query(ModelRegistryModel)
+                .order_by(
+                    ModelRegistryModel.trained_at.desc()
+                )
+                .first()
+            )
+
+            latest_model_data = None
+
+            if latest_model is not None:
+                latest_model_data = {
+                    "model_version": latest_model.model_version,
+                    "trained_at": latest_model.trained_at.isoformat(),
+                    "auc_test": float(latest_model.auc_test),
+                    "precision_top_decile": float(
+                        latest_model.precision_top_decile
+                    )
+                }
+
+            return jsonify({
+                "snapshot_feature": {
+                    "count": snapshot_count
+                },
+                "score": {
+                    "count": score_count
+                },
+                "journey_assignment": {
+                    "total": journey_count,
+                    "treatment": treatment_count,
+                    "control": control_count,
+                    "retained_90d": retained_count,
+                    "retention_measured": measured_count
+                },
+                "model_registry": {
+                    "total": model_count,
+                    "status": (
+                        "Registered"
+                        if latest_model is not None
+                        else "Not registered"
+                    ),
+                    "latest": latest_model_data
+                }
+            }), 200
+
+    except Exception:
+        app.logger.exception("Dashboard metrics retrieval failed")
+
+        return jsonify({
+            "error": "Could not retrieve dashboard metrics"
+        }), 500
 
 @app.route("/api/v1/training-runs", methods=["POST"])
 def create_training_run():
