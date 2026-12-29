@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>student portal</title>
+    <link rel=stylesheet href="style.css">
+</head>
+
+<body data-theme="dark">
+    <header class="header">
+        <h1>student portal</h1>
+        <nav>
+            <a href="#">Home</a>
+            <a href="#">Courses</a>
+            <a href="#">Result</a>
+            <a href="#">Profile</a>
+        </nav>
+
+        <button type="button" id="themeToggle">
+            Switch to Dark Mode
+        </button>
+    </header>
+    <main class="container">
+
+        <section class="welcome">
+            <h2>welcome back</h2>
+            <p>Manage your courses, track your progress and view your academic results.</p>
+        </section>
+
+        <section class="dashboard">
+
+            <article class="card featured-card">
+
+                <span class="badge">NEW</span>
+
+                <h3>Enrolled Courses</h3>
+
+                <p class="number">5</p>
+
+                <p>Courses currently enrolled</p>
+
+            </article>
+
+            <article class="card">
+                <h3>Completed Courses</h3>
+                <p class="number">3</p>
+                <p>Courses successfully completed</p>
+            </article>
+
+            <article class="card">
+                <h3>Average Score</h3>
+                <p class="number">85%</p>
+                <p>Your current academic average</p>
+            </article>
+
+        </section>
+
+        <section class="announcement">
+            <h2>Announcements</h2>
+            <p>Your upcoming semester examinations begin next month.</p>
+            <button type="button">View Details</button>
+        </section>
+
+    </main>
+    <script>
+        const themeToggle = document.getElementById("themeToggle");
+
+        themeToggle.addEventListener("click", function () {
+
+            const currentTheme = document.body.getAttribute("data-theme");
+
+            if (currentTheme === "dark") {
+
+                document.body.setAttribute("data-theme", "light");
+                themeToggle.textContent = "Switch to Dark Mode";
+
+            } else {
+
+                document.body.setAttribute("data-theme", "dark");
+                themeToggle.textContent = "Switch to Light Mode";
+
+            }
+
+        });
+    </script>
+</body>
+
+</html>
