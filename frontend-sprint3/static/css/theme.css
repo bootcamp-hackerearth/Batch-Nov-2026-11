@@ -1,0 +1,440 @@
+/* RET-CP-05 Sprint 3 Shared Theme System (Stripe / Linear / Vercel Analytics Aesthetic) */
+
+:root {
+  /* Semantic Color Tokens — Light Mode (WCAG AA >= 4.5:1) */
+  --color-bg: #f6f8fb;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #f1f5f9;
+  --color-header-bg: rgba(255, 255, 255, 0.82);
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-text-primary: #0f172a;
+  --color-text-muted: #475569;
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-accent: #5b21b6;
+
+  /* Soft Icon / Badge Tints */
+  --color-primary-soft: rgba(29, 78, 216, 0.09);
+  --color-success-soft: rgba(4, 120, 87, 0.1);
+  --color-warning-soft: rgba(180, 83, 9, 0.11);
+  --color-danger-soft: rgba(185, 28, 28, 0.1);
+  --color-accent-soft: rgba(91, 33, 182, 0.1);
+
+  /* Layered Elevation */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
+  --shadow-card-hover: 0 10px 24px -8px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="dark"] {
+  /* Semantic Color Tokens — Dark Mode (WCAG AA >= 4.5:1) */
+  --color-bg: #020617;
+  --color-surface: #0f172a;
+  --color-surface-elevated: #1e293b;
+  --color-header-bg: rgba(15, 23, 42, 0.78);
+  --color-border: #1e293b;
+  --color-border-strong: #334155;
+  --color-text-primary: #f8fafc;
+  --color-text-muted: #cbd5e1;
+  --color-primary: #60a5fa;
+  --color-primary-hover: #93c5fd;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-accent: #a78bfa;
+
+  /* Soft Icon / Badge Tints */
+  --color-primary-soft: rgba(96, 165, 250, 0.14);
+  --color-success-soft: rgba(52, 211, 153, 0.14);
+  --color-warning-soft: rgba(251, 191, 36, 0.14);
+  --color-danger-soft: rgba(248, 113, 113, 0.14);
+  --color-accent-soft: rgba(167, 139, 250, 0.15);
+
+  /* Layered Elevation */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 0 12px 28px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--color-border-strong);
+}
+
+/* Base Typography */
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tracking-tight {
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.page-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+.text-muted-token {
+  color: var(--color-text-muted);
+}
+
+.text-primary-body {
+  color: var(--color-text-primary);
+}
+
+.text-primary-token {
+  color: var(--color-primary);
+}
+
+.text-accent-token {
+  color: var(--color-accent);
+}
+
+code {
+  color: var(--color-accent);
+  background-color: var(--color-accent-soft);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.8em;
+}
+
+/* Accessibility: Skip Link & Focus Outlines */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 0.75rem;
+  z-index: 2000;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.375rem;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+[data-theme="dark"] .skip-link {
+  color: #020617;
+}
+
+.skip-link:focus-visible {
+  top: 0.75rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Frosted-Glass Sticky Navbar */
+.app-header {
+  background-color: var(--color-header-bg);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.app-header .navbar-brand {
+  color: var(--color-text-primary);
+}
+
+.brand-mark {
+  width: 2rem;
+  height: 2rem;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  color: #ffffff;
+  font-size: 0.95rem;
+}
+
+[data-theme="dark"] .brand-mark {
+  color: #020617;
+}
+
+.brand-title {
+  letter-spacing: -0.02em;
+  font-size: 0.98rem;
+}
+
+.version-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.2rem 0.55rem;
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.app-header .nav-link {
+  color: var(--color-text-muted);
+  font-weight: 500;
+  font-size: 0.875rem;
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.app-header .nav-link:hover,
+.app-header .nav-link:focus-visible {
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-elevated);
+}
+
+.app-header .nav-link.active {
+  color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+  font-weight: 600;
+}
+
+[data-theme="dark"] .navbar-toggler-icon {
+  filter: invert(1);
+}
+
+.navbar-toggler {
+  border-color: var(--color-border-strong);
+}
+
+/* Buttons & Theme Toggle */
+.btn-theme-toggle,
+.btn-outline-token {
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  font-weight: 500;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-theme-toggle:hover,
+.btn-outline-token:hover {
+  color: var(--color-primary);
+  background-color: var(--color-surface-elevated);
+  border-color: var(--color-primary);
+}
+
+.btn-outline-token:disabled {
+  opacity: 0.72;
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.theme-icon {
+  transition: transform 0.25s ease;
+}
+
+.btn-theme-toggle:hover .theme-icon {
+  transform: rotate(-12deg) scale(1.08);
+}
+
+.btn-primary-token {
+  background-color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  color: #ffffff;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+[data-theme="dark"] .btn-primary-token {
+  color: #020617;
+}
+
+.btn-primary-token:hover {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .btn-primary-token:hover {
+  color: #020617;
+}
+
+/* Surface Cards & Hairline Borders */
+.surface-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+  border-top: 3px solid transparent;
+}
+
+.kpi-card:hover {
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-border-strong);
+  transform: translateY(-2px);
+}
+
+.kpi-accent-primary {
+  border-top-color: var(--color-primary);
+}
+
+.kpi-accent-warning {
+  border-top-color: var(--color-warning);
+}
+
+.kpi-accent-success {
+  border-top-color: var(--color-success);
+}
+
+.kpi-accent-accent {
+  border-top-color: var(--color-accent);
+}
+
+.card-header-token {
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Status Banner & Rule Pills */
+.status-banner {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+.status-pill {
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+}
+
+.status-pill-active {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.status-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background-color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.rule-chip {
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 0.25rem 0.65rem;
+  color: var(--color-text-muted);
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+}
+
+.rule-chip-key {
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-right: 0.25rem;
+}
+
+/* KPI Typography, Chips & Icons */
+.kpi-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.kpi-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+}
+
+.trend-chip {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  color: var(--color-text-muted);
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.kpi-icon-primary {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.kpi-icon-warning {
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.kpi-icon-success {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.kpi-icon-accent {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+/* Sleek Empty States */
+.empty-state {
+  background-color: var(--color-surface-elevated);
+  border: 1px dashed var(--color-border-strong);
+  min-height: 12.5rem;
+}
+
+.empty-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  box-shadow: var(--shadow-card);
+}
+
+.empty-copy {
+  max-width: 24rem;
+}
+
+/* Links, Toast Region & Footer */
+.link-token,
+.footer-link {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.link-token:hover,
+.footer-link:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+.toast-region {
+  z-index: 1090;
+}
+
+.app-footer {
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}

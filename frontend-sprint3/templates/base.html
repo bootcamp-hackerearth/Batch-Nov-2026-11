@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="RET-CP-05 Churn Prediction & Retention Workflows dashboard shell for Retail CRM and Campaign Management.">
+  <title>RET-CP-05 — Churn Prediction &amp; Retention Workflows</title>
+
+  <!-- Fonts: Inter with system-ui fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5.3 CSS & Bootstrap Icons CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- Shared design system tokens & accessibility helpers -->
+  <link rel="stylesheet" href="../static/css/theme.css">
+  <!-- Extend: add page-specific stylesheet links here -->
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Top Navigation Header (Frosted Glass Sticky Bar) -->
+  <header class="app-header sticky-top">
+    <nav class="navbar navbar-expand-lg py-2" aria-label="Primary navigation">
+      <div class="container-xl">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold me-lg-4" href="/dashboard">
+          <span class="brand-mark d-inline-flex align-items-center justify-content-center rounded-3" aria-hidden="true">
+            <i class="bi bi-graph-up-arrow"></i>
+          </span>
+          <span class="brand-title">RET-CP-05</span>
+          <span class="version-badge d-none d-sm-inline-flex align-items-center rounded-pill">Sprint 3 &middot; v1.0</span>
+        </a>
+
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#primaryNav"
+          aria-controls="primaryNav"
+          aria-expanded="false"
+          aria-label="Toggle navigation menu"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="primaryNav">
+          <ul class="navbar-nav nav-pill-group me-auto mb-2 mb-lg-0 gap-1">
+            <li class="nav-item">
+              <a class="nav-link active" href="/dashboard" data-nav-path="/dashboard" aria-current="page">
+                <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/models" data-nav-path="/models">
+                <i class="bi bi-cpu me-1" aria-hidden="true"></i>Models
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/training-runs" data-nav-path="/training-runs">
+                <i class="bi bi-play-circle me-1" aria-hidden="true"></i>Training Runs
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/campaigns" data-nav-path="/campaigns">
+                <i class="bi bi-megaphone me-1" aria-hidden="true"></i>Campaigns
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/uplift" data-nav-path="/uplift">
+                <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Uplift Report
+              </a>
+            </li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <button
+              id="theme-toggle"
+              type="button"
+              class="btn btn-theme-toggle btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3"
+              aria-label="Switch to dark mode"
+              aria-pressed="false"
+            >
+              <i class="bi bi-moon-stars-fill theme-icon" id="theme-toggle-icon" aria-hidden="true"></i>
+              <span id="theme-toggle-label">Dark</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Reusable Toast Notification Region (populated via window.RetApp.showToast) -->
+  <div class="toast-container position-fixed top-0 end-0 p-3 toast-region" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="flex-grow-1 py-4 py-lg-5" tabindex="-1">
+    <div class="container-xl">
+      <!-- Page Header Slot -->
+      <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+        <div>
+          <p class="page-eyebrow mb-1">Retail Retention CRM</p>
+          <h1 class="h3 fw-bold tracking-tight mb-1">Retention Dashboard</h1>
+          <p class="text-muted-token mb-0">
+            Shared workspace for weekly churn scoring, model promotion gating, and campaign uplift tracking.
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <!-- Extend: insert page-specific primary action button here -->
+          <a href="/training-runs" class="btn btn-primary-token btn-sm d-inline-flex align-items-center gap-2 px-3">
+            <i class="bi bi-play-fill" aria-hidden="true"></i>
+            <span>Trigger Run</span>
+          </a>
+          <a href="/campaigns" class="btn btn-outline-token btn-sm d-inline-flex align-items-center gap-2 px-3">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>New Campaign</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- PAGE CONTENT START -->
+      <!-- Extend: insert page-specific content here (or Jinja2 block content) -->
+
+      <!-- Governance & Pipeline Status Strip -->
+      <div class="status-banner d-flex flex-wrap align-items-center gap-2 rounded-3 px-3 py-2 mb-4" role="status">
+        <span class="status-pill status-pill-active d-inline-flex align-items-center gap-2 rounded-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Weekly Scoring Active</span>
+        </span>
+        <span class="rule-chip rounded-pill">
+          <span class="rule-chip-key">R-03</span> Promotion Gate: +10% vs Baseline
+        </span>
+        <span class="rule-chip rounded-pill">
+          <span class="rule-chip-key">R-05</span> Control Group: 20%
+        </span>
+        <span class="rule-chip rounded-pill">
+          <span class="rule-chip-key">R-06</span> Cost Guardrail: &le;8%
+        </span>
+      </div>
+
+      <!-- 4-Card KPI Summary Row (placeholder values) -->
+      <section aria-label="Key performance indicators" class="mb-4">
+        <div class="row g-3">
+          <div class="col-12 col-sm-6 col-xl-3">
+            <article class="surface-card kpi-card kpi-accent-primary h-100 p-3 rounded-3">
+              <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                <span class="kpi-label">Active Customers Scored</span>
+                <span class="kpi-icon kpi-icon-primary rounded-3" aria-hidden="true">
+                  <i class="bi bi-people"></i>
+                </span>
+              </div>
+              <p class="kpi-value tabular-nums mb-2">--</p>
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="small text-muted-token"><code>score</code> table</span>
+                <span class="trend-chip rounded-pill">Awaiting data</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <article class="surface-card kpi-card kpi-accent-warning h-100 p-3 rounded-3">
+              <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                <span class="kpi-label">At-Risk (&ge;0.60, Gold/Plat)</span>
+                <span class="kpi-icon kpi-icon-warning rounded-3" aria-hidden="true">
+                  <i class="bi bi-exclamation-triangle"></i>
+                </span>
+              </div>
+              <p class="kpi-value tabular-nums mb-2">--</p>
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="small text-muted-token">R-04 eligible</span>
+                <span class="trend-chip rounded-pill">Awaiting data</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <article class="surface-card kpi-card kpi-accent-success h-100 p-3 rounded-3">
+              <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                <span class="kpi-label">Active Campaigns</span>
+                <span class="kpi-icon kpi-icon-success rounded-3" aria-hidden="true">
+                  <i class="bi bi-megaphone"></i>
+                </span>
+              </div>
+              <p class="kpi-value tabular-nums mb-2">--</p>
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="small text-muted-token"><code>journey_assignment</code></span>
+                <span class="trend-chip rounded-pill">Awaiting data</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <article class="surface-card kpi-card kpi-accent-accent h-100 p-3 rounded-3">
+              <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                <span class="kpi-label">Model AUC / Top-Decile</span>
+                <span class="kpi-icon kpi-icon-accent rounded-3" aria-hidden="true">
+                  <i class="bi bi-award"></i>
+                </span>
+              </div>
+              <p class="kpi-value tabular-nums mb-2">-- / --</p>
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="small text-muted-token"><code>model_registry</code></span>
+                <span class="trend-chip rounded-pill">Awaiting data</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2-Column Content Placeholder Area -->
+      <section aria-label="Recent activity placeholders">
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <article class="surface-card h-100 rounded-3 d-flex flex-column">
+              <div class="card-header-token d-flex align-items-center justify-content-between px-3 py-3">
+                <h2 class="h6 fw-semibold mb-0">
+                  <i class="bi bi-cpu me-2 text-primary-token" aria-hidden="true"></i>Recent Model Runs
+                </h2>
+                <a href="/models" class="small fw-medium link-token">View all <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+              </div>
+              <div class="p-3 flex-grow-1 d-flex">
+                <div class="empty-state rounded-3 p-4 text-center w-100 d-flex flex-column align-items-center justify-content-center">
+                  <span class="empty-icon rounded-3 mb-3 d-inline-flex align-items-center justify-content-center" aria-hidden="true">
+                    <i class="bi bi-table fs-4"></i>
+                  </span>
+                  <p class="small fw-semibold mb-1">No model runs connected yet</p>
+                  <p class="small text-muted-token mb-3 empty-copy">
+                    Wire this panel to <code>GET /api/v1/models/latest/metrics</code> on the Models branch.
+                  </p>
+                  <button type="button" class="btn btn-outline-token btn-sm rounded-pill px-3" disabled>
+                    <i class="bi bi-plug me-1" aria-hidden="true"></i>Connect API (Day 2+)
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <article class="surface-card h-100 rounded-3 d-flex flex-column">
+              <div class="card-header-token d-flex align-items-center justify-content-between px-3 py-3">
+                <h2 class="h6 fw-semibold mb-0">
+                  <i class="bi bi-diagram-3 me-2 text-accent-token" aria-hidden="true"></i>Active Retention Journeys
+                </h2>
+                <a href="/uplift" class="small fw-medium link-token">View uplift <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+              </div>
+              <div class="p-3 flex-grow-1 d-flex">
+                <div class="empty-state rounded-3 p-4 text-center w-100 d-flex flex-column align-items-center justify-content-center">
+                  <span class="empty-icon rounded-3 mb-3 d-inline-flex align-items-center justify-content-center" aria-hidden="true">
+                    <i class="bi bi-bar-chart-steps fs-4"></i>
+                  </span>
+                  <p class="small fw-semibold mb-1">No campaign cohorts loaded yet</p>
+                  <p class="small text-muted-token mb-3 empty-copy">
+                    Wire this panel to <code>GET /api/v1/campaigns/{id}/uplift</code> on the Uplift branch.
+                  </p>
+                  <button type="button" class="btn btn-outline-token btn-sm rounded-pill px-3" disabled>
+                    <i class="bi bi-plug me-1" aria-hidden="true"></i>Connect API (Day 2+)
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE CONTENT END -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer py-3 mt-auto">
+    <div class="container-xl d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small">
+      <div class="text-muted-token">
+        <strong class="text-primary-body">RET-CP-05</strong> &middot; v1.0 &middot; Churn Prediction &amp; Retention Workflows
+      </div>
+      <nav aria-label="Footer quick links" class="d-flex flex-wrap gap-3">
+        <a class="footer-link" href="/dashboard">Dashboard</a>
+        <a class="footer-link" href="/models">Models</a>
+        <a class="footer-link" href="/campaigns">Campaigns</a>
+        <a class="footer-link" href="/uplift">Uplift</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Bootstrap 5.3 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+  <!-- Shared UI helpers (theme toggle, active nav, toast helper) -->
+  <script src="../static/js/base.js"></script>
+  <!-- Extend: add page-specific script tags here -->
+</body>
+</html>
