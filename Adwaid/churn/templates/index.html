@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RET-CP-05 | Churn Prediction &amp; Retention</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <nav class="navbar" aria-label="Main navigation">
+        <a class="navbar-brand" href="models.html">RET-CP-05</a>
+        <ul class="navbar-nav">
+          <li><a class="nav-link active" aria-current="page" href="index.html">Home</a></li>
+          <li><a class="nav-link" href="models.html">Models</a></li>
+          <li><a class="nav-link" href="training_runs.html">Training Runs</a></li>
+          <li><a class="nav-link" href="campaigns.html">Campaigns</a></li>
+        </ul>
+        <button id="themeToggle" class="btn" type="button">Dark Mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-content container">
+    <section aria-labelledby="overview-heading">
+      <div class="page-header">
+        <h1 id="overview-heading">Churn Prediction &amp; Retention Dashboard</h1>
+      </div>
+      <div class="card">
+        <p>Select a module from the navigation bar to view model metrics, start a new training run, or manage retention campaigns.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>RET-CP-05 Churn Prediction &amp; Retention Workflows</span>
+      <span>POD 11</span>
+    </div>
+  </footer>
+
+  <script>
+    const themeToggle = document.getElementById("themeToggle");
+    const htmlEl = document.documentElement;
+
+    function applyTheme(theme) {
+      htmlEl.setAttribute("data-theme", theme);
+      if (themeToggle) {
+        themeToggle.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+      }
+    }
+
+    const savedTheme = localStorage.getItem("theme") || "light";
+    applyTheme(savedTheme);
+
+    if (themeToggle) {
+      themeToggle.addEventListener("click", () => {
+        const next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        localStorage.setItem("theme", next);
+        applyTheme(next);
+      });
+    }
+  </script>
+</body>
+</html>
