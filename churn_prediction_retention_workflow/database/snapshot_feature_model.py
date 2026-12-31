@@ -1,4 +1,3 @@
-
 from sqlalchemy import (
     Boolean,
     Date,
@@ -33,8 +32,16 @@ class SnapshotFeatureModel(Base):
         Numeric(12, 2)
     )
 
+    days_between_last_two_purchases: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )
+
     share_discount_orders_90d: Mapped[float] = mapped_column(
         Numeric(5, 4)
+    )
+
+    categories_bought_365d: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0
     )
 
     email_open_rate_90d: Mapped[float] = mapped_column(

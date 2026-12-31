@@ -56,7 +56,6 @@ FEATURE_COLUMNS = [
     "categories_bought_365d",
     "email_open_rate_90d",
     "app_sessions_30d",
-    "loyalty_points_balance",
 ]
 
 TARGET_COLUMN = "label_churn"

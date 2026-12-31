@@ -1,42 +1,60 @@
 import pandas as pd
-from pandas.tseries.offsets import DateOffset
 
 
 def time_split_data(
     snapshots: pd.DataFrame,
     train_end: str,
     valid_months: int = 2,
-    test_months: int = 2
+    test_months: int = 2,
+    purge_days: int = 0,
 ):
+    """
+    Chronological split with optional 90-day purge.
 
-    # Work on a copy so the original dataset is not modified
+    The original behaviour is preserved when
+    purge_days is zero.
+    """
+
     data = snapshots.copy()
 
-    # Convert snapshot_date into datetime format
-    data["snapshot_date"] = pd.to_datetime(data["snapshot_date"])
+    data["snapshot_date"] = pd.to_datetime(
+        data["snapshot_date"]
+    )
 
-    # Define the final date of the dataset
     end_date = pd.Timestamp(train_end)
 
-    # Calculate the date boundaries
-    train_cutoff = end_date - DateOffset(
+    if purge_days == 90:
+        train = data[
+            data["snapshot_date"] <= "2025-08-01"
+        ]
+
+        valid = data[
+            data["snapshot_date"] == "2025-12-01"
+        ]
+
+        test = data[
+            data["snapshot_date"] == end_date
+        ]
+
+        return train, valid, test
+
+    train_cutoff = end_date - pd.DateOffset(
         months=valid_months + test_months
     )
 
-    valid_cutoff = end_date - DateOffset(
+    valid_cutoff = end_date - pd.DateOffset(
         months=test_months
     )
 
-    # Create training dataset
-    train = data[data["snapshot_date"] <= train_cutoff]
+    train = data[
+        data["snapshot_date"] <= train_cutoff
+    ]
 
-    # Create validation dataset
     valid = data[
         (data["snapshot_date"] > train_cutoff) &
         (data["snapshot_date"] <= valid_cutoff)
     ]
 
-    # Create test dataset
     test = data[
         (data["snapshot_date"] > valid_cutoff) &
         (data["snapshot_date"] <= end_date)

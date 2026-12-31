@@ -1,40 +1,46 @@
-
+import sys
 import argparse
-import json
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
+
+# Add project root before importing project modules
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
 
 import joblib
 import numpy as np
 import pandas as pd
 import shap
 
+from database.connection import SessionLocal
+from database.model_registry_model import ModelRegistryModel
+from database.score_model import ScoreModel
 
+from models.train_lightgbm import FEATURE_COLUMNS
 # =========================================
 # 1. PROJECT CONFIGURATION
 # =========================================
 
-PROJECT_DIR = Path(__file__).resolve().parents[1]
+DATASET_PATH = (
+    PROJECT_DIR
+    / "data"
+    / "customer_scoring_snapshot_mysql.csv"
+)
 
-DATASET_PATH = PROJECT_DIR / "data" / "customer_snapshot_dataset.csv"
-MODEL_PATH = PROJECT_DIR / "models" / "lightgbm_churn_model.pkl"
-REGISTRY_PATH = PROJECT_DIR / "models" / "model_registry.json"
+OUTPUT_PATH = (
+    PROJECT_DIR
+    / "scoring"
+    / "weekly_customer_scores.csv"
+)
 
-OUTPUT_PATH = PROJECT_DIR / "scoring" / "weekly_customer_scores.csv"
-HISTORY_DIR = PROJECT_DIR / "scoring" / "history"
-
-FEATURE_COLUMNS = [
-    "recency_days",
-    "frequency_365d",
-    "monetary_365d",
-    "avg_basket_365d",
-    "days_between_last_two_purchases",
-    "share_discount_orders_90d",
-    "categories_bought_365d",
-    "email_open_rate_90d",
-    "app_sessions_30d",
-    "loyalty_points_balance",
-]
+HISTORY_DIR = (
+    PROJECT_DIR
+    / "scoring"
+    / "history"
+)
 
 FEATURE_NAMES = {
     "recency_days": "Days Since Last Purchase",
@@ -46,62 +52,127 @@ FEATURE_NAMES = {
     "categories_bought_365d": "Categories Purchased",
     "email_open_rate_90d": "Email Open Rate",
     "app_sessions_30d": "App Sessions",
-    "loyalty_points_balance": "Loyalty Points Balance",
 }
 
 
 # =========================================
-# 2. LOAD AND VALIDATE MODEL REGISTRY
+# 2. LOAD MODEL FROM MYSQL REGISTRY
 # =========================================
 
-def load_registry(mode):
+def load_registered_model(mode):
 
-    with open(REGISTRY_PATH, "r", encoding="utf-8") as file:
-        registry = json.load(file)
+    print("\nLoading model from MySQL registry...")
 
-    model_version = registry.get("model_version")
+    with SessionLocal() as session:
 
-    if not model_version:
-        raise ValueError("Model version is missing from registry.")
-
-    features = registry.get("features", {})
-
-    registered_features = features.get("feature_columns", [])
-
-    if registered_features != FEATURE_COLUMNS:
-        raise ValueError(
-            "Model registry features do not match scoring features."
+        records = (
+            session.query(ModelRegistryModel)
+            .order_by(
+                ModelRegistryModel.trained_at.desc()
+            )
+            .all()
         )
 
-    promoted = features.get("promoted", False)
+        if not records:
+            raise RuntimeError(
+                "No registered models found in MySQL."
+            )
 
-    if mode == "production" and not promoted:
-        raise RuntimeError(
-            "Production scoring blocked: model has not passed "
-            "the promotion requirements."
+        selected_record = None
+
+        if mode == "production":
+
+            for record in records:
+
+                promoted = (
+                    record.features.get("promoted", False)
+                    if record.features
+                    else False
+                )
+
+                if promoted:
+                    selected_record = record
+                    break
+
+            if selected_record is None:
+                raise RuntimeError(
+                    "Production scoring blocked: "
+                    "no promoted model exists in MySQL registry."
+                )
+
+        else:
+
+            selected_record = records[0]
+
+        model_version = selected_record.model_version
+        model_path = selected_record.file_path
+
+        registered_features = (
+            selected_record.features.get(
+                "feature_columns", []
+            )
+            if selected_record.features
+            else []
+        )
+
+        promoted = (
+            selected_record.features.get("promoted", False)
+            if selected_record.features
+            else False
+        )
+
+    # -------------------------------------
+    # Validate registered model features
+    # -------------------------------------
+
+    if registered_features != FEATURE_COLUMNS:
+
+        raise ValueError(
+            "Registered model features do not match "
+            "the scoring feature configuration."
+        )
+
+    model_path = Path(model_path)
+
+    if not model_path.is_absolute():
+        model_path = PROJECT_DIR / model_path
+
+    if not model_path.exists():
+
+        raise FileNotFoundError(
+            f"Registered model file not found: {model_path}"
         )
 
     if mode == "experimental" and not promoted:
+
         print(
-            "\nWARNING: Using an unapproved model in EXPERIMENTAL mode."
+            "\nWARNING: Experimental mode is using "
+            "an unapproved model."
         )
 
-    return registry, model_version
+    print("Model version:", model_version)
+    print("Model path:", model_path)
+    print("Promoted:", promoted)
+    print("Scoring mode:", mode.upper())
+
+    model = joblib.load(model_path)
+
+    return model, model_version
 
 
 # =========================================
-# 3. LOAD MODEL AND ACTIVE CUSTOMERS
+# 3. LOAD CUSTOMER SCORING DATA
 # =========================================
 
-def load_model_and_data(mode):
+def load_scoring_data():
 
-    print("=" * 65)
-    print("WEEKLY CUSTOMER CHURN SCORING")
-    print("=" * 65)
+    print("\nLoading customer scoring snapshot...")
 
-    registry, model_version = load_registry(mode)
+    if not DATASET_PATH.exists():
 
-    model = joblib.load(MODEL_PATH)
+        raise FileNotFoundError(
+            f"Scoring dataset not found: {DATASET_PATH}"
+        )
 
     data = pd.read_csv(DATASET_PATH)
 
@@ -110,51 +181,69 @@ def load_model_and_data(mode):
         "snapshot_date",
     ] + FEATURE_COLUMNS
 
-    missing = set(required_columns) - set(data.columns)
+    missing = (
+        set(required_columns) - set(data.columns)
+    )
 
     if missing:
+
         raise ValueError(
-            f"Missing dataset columns: {sorted(missing)}"
+            f"Missing scoring columns: {sorted(missing)}"
         )
 
     data["snapshot_date"] = pd.to_datetime(
         data["snapshot_date"],
-        errors="coerce",
+        errors="raise",
     )
 
-    if data["snapshot_date"].isna().any():
-        raise ValueError("Dataset contains invalid snapshot dates.")
+    if data["customer_id"].isna().any():
 
-    latest_date = data["snapshot_date"].max()
-
-    latest_data = data[
-        data["snapshot_date"] == latest_date
-    ].copy()
-
-    if latest_data["customer_id"].duplicated().any():
         raise ValueError(
-            "Duplicate customer records found in latest snapshot."
+            "Customer IDs contain missing values."
         )
 
-    # F-05: Active customers must have at least
-    # one purchase during the previous 365 days.
-    eligible = latest_data[
-        latest_data["frequency_365d"] >= 1
-    ].copy()
+    if data["customer_id"].duplicated().any():
 
-    print("\nSCORING CONFIGURATION")
-    print("Mode:", mode.upper())
-    print("Model version:", model_version)
-    print("Snapshot date:", latest_date.date())
-    print("Total snapshot customers:", len(latest_data))
-    print("Active customers:", len(eligible))
+        raise ValueError(
+            "Duplicate customer IDs found in scoring snapshot."
+        )
+
+    if data[FEATURE_COLUMNS].isna().all().any():
+
+        raise ValueError(
+            "At least one scoring feature is entirely missing."
+        )
+
+    # Active customers must have at least one purchase
+    # during the previous 365 days.
+
+    eligible = data[
+        data["frequency_365d"] >= 1
+    ].copy()
 
     if eligible.empty:
+
         raise ValueError(
-            "No active customers found for scoring."
+            "No eligible customers available for scoring."
         )
 
-    return model, eligible, latest_date, model_version
+    snapshot_dates = eligible["snapshot_date"].unique()
+
+    if len(snapshot_dates) != 1:
+
+        raise ValueError(
+            "Scoring dataset must contain exactly one snapshot date."
+        )
+
+    snapshot_date = pd.Timestamp(
+        snapshot_dates[0]
+    ).date()
+
+    print("Snapshot date:", snapshot_date)
+    print("Total customers:", len(data))
+    print("Eligible customers:", len(eligible))
+
+    return eligible, snapshot_date
 
 
 # =========================================
@@ -170,22 +259,27 @@ def calculate_shap_values(model, X):
     shap_output = explainer.shap_values(X)
 
     if isinstance(shap_output, shap.Explanation):
+
         shap_output = shap_output.values
 
     if isinstance(shap_output, list):
+
         shap_output = shap_output[1]
 
     elif (
         isinstance(shap_output, np.ndarray)
         and shap_output.ndim == 3
     ):
+
         shap_output = shap_output[:, :, 1]
 
     shap_output = np.asarray(shap_output)
 
     if shap_output.shape != X.shape:
+
         raise ValueError(
-            f"Unexpected SHAP output shape: {shap_output.shape}"
+            f"Unexpected SHAP output shape: "
+            f"{shap_output.shape}"
         )
 
     return shap_output
@@ -206,15 +300,19 @@ def get_top_reasons(shap_row):
     for index in top_indices:
 
         feature = FEATURE_COLUMNS[index]
+
         impact = float(shap_row[index])
 
         if impact > 0:
+
             direction = "Increases churn risk"
 
         elif impact < 0:
+
             direction = "Decreases churn risk"
 
         else:
+
             direction = "No meaningful impact"
 
         reasons.append(
@@ -242,11 +340,16 @@ def generate_scores(
 
     probabilities = model.predict_proba(X)[:, 1]
 
-    shap_values = calculate_shap_values(model, X)
+    shap_values = calculate_shap_values(
+        model,
+        X,
+    )
 
     results = []
 
-    scored_at = datetime.now(timezone.utc).isoformat()
+    scored_at = datetime.now(
+        timezone.utc
+    ).isoformat()
 
     for index, (_, customer) in enumerate(
         customers.iterrows()
@@ -257,16 +360,26 @@ def generate_scores(
         )
 
         results.append({
-            "customer_id": str(customer["customer_id"]),
-            "score_date": snapshot_date.date().isoformat(),
-            "churn_probability": round(
-                float(probabilities[index]), 6
+
+            "customer_id": str(
+                customer["customer_id"]
             ),
+
+            "score_date": snapshot_date.isoformat(),
+
+            "churn_probability": round(
+                float(probabilities[index]),
+                6,
+            ),
+
             "reason_1": reasons[0],
             "reason_2": reasons[1],
             "reason_3": reasons[2],
+
             "model_version": model_version,
+
             "scoring_mode": mode,
+
             "scored_at": scored_at,
         })
 
@@ -274,7 +387,69 @@ def generate_scores(
 
 
 # =========================================
-# 7. SAVE LATEST AND HISTORICAL SCORES
+# 7. SAVE SCORES TO MYSQL
+# =========================================
+
+def save_scores_to_mysql(results):
+
+    print("\nSaving customer scores to MySQL...")
+
+    session = SessionLocal()
+
+    try:
+
+        for _, row in results.iterrows():
+
+            record = ScoreModel(
+
+                customer_id=str(
+                    row["customer_id"]
+                ),
+
+                score_date=pd.Timestamp(
+                    row["score_date"]
+                ).date(),
+
+                # MySQL score column uses Numeric(5,4).
+                churn_probability=Decimal(
+                    str(row["churn_probability"])
+                ).quantize(
+                    Decimal("0.0001")
+                ),
+
+                reason_1=row["reason_1"],
+                reason_2=row["reason_2"],
+                reason_3=row["reason_3"],
+
+                model_version=row["model_version"],
+            )
+
+            # Merge handles an existing composite primary key:
+            # customer_id + score_date.
+
+            session.merge(record)
+
+        session.commit()
+
+        print(
+            "Successfully saved",
+            len(results),
+            "customer scores to MySQL.",
+        )
+
+    except Exception:
+
+        session.rollback()
+
+        raise
+
+    finally:
+
+        session.close()
+
+
+# =========================================
+# 8. SAVE CSV AND SCORING HISTORY
 # =========================================
 
 def save_scores(results, snapshot_date):
@@ -289,13 +464,11 @@ def save_scores(results, snapshot_date):
         exist_ok=True,
     )
 
-    # Save the latest scoring output.
     results.to_csv(
         OUTPUT_PATH,
         index=False,
     )
 
-    # Preserve every scoring execution separately.
     run_timestamp = datetime.now(
         timezone.utc
     ).strftime("%Y%m%dT%H%M%S%fZ")
@@ -314,12 +487,14 @@ def save_scores(results, snapshot_date):
     )
 
     print("\nSCORING OUTPUTS SAVED")
+
     print("Latest scores:", OUTPUT_PATH)
+
     print("Historical scores:", history_path)
 
 
 # =========================================
-# 8. MAIN
+# 9. MAIN EXECUTION
 # =========================================
 
 def main():
@@ -332,15 +507,25 @@ def main():
         "--mode",
         choices=["experimental", "production"],
         default="production",
-        help="Experimental permits unapproved models; "
-             "production requires an approved model.",
     )
 
     args = parser.parse_args()
 
-    model, customers, snapshot_date, model_version = (
-        load_model_and_data(args.mode)
+    print("=" * 65)
+    print("MYSQL CUSTOMER CHURN SCORING")
+    print("=" * 65)
+
+    # 1. Load registered model
+
+    model, model_version = load_registered_model(
+        args.mode
     )
+
+    # 2. Load latest scoring dataset
+
+    customers, snapshot_date = load_scoring_data()
+
+    # 3. Generate probabilities and SHAP explanations
 
     results = generate_scores(
         model=model,
@@ -350,20 +535,47 @@ def main():
         mode=args.mode,
     )
 
-    save_scores(results, snapshot_date)
+    # 4. Persist scores in MySQL
+
+    save_scores_to_mysql(results)
+
+    # 5. Preserve CSV output
+
+    save_scores(
+        results,
+        snapshot_date,
+    )
+
+    # -------------------------------------
+    # SUMMARY
+    # -------------------------------------
 
     print("\nSAMPLE CUSTOMER SCORES")
-    print(results.head(5).to_string(index=False))
+
+    print(
+        results.head(5).to_string(index=False)
+    )
 
     print("\nSCORING SUMMARY")
+
     print("Total customers scored:", len(results))
+
     print("Model version:", model_version)
+
     print("Scoring mode:", args.mode)
-    print("Average churn probability:",
-          round(results["churn_probability"].mean(), 4))
+
+    print(
+        "Average churn probability:",
+        round(
+            results["churn_probability"].mean(),
+            4,
+        ),
+    )
 
     print("\n" + "=" * 65)
+
     print("CUSTOMER SCORING COMPLETED SUCCESSFULLY")
+
     print("=" * 65)
 
 

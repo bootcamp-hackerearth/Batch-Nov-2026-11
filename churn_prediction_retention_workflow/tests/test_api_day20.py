@@ -1,10 +1,26 @@
-from api.app import app
+
+from pathlib import Path
+
+import pandas as pd
+
+from churn_prediction_retention_workflow.api.app import app
+
+
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+
+SCORES_PATH = (
+    PROJECT_DIR
+    / "scoring"
+    / "weekly_customer_scores.csv"
+)
 
 
 def test_latest_model_metrics():
     client = app.test_client()
 
-    response = client.get("/api/v1/models/latest/metrics")
+    response = client.get(
+        "/api/v1/models/latest/metrics"
+    )
 
     assert response.status_code == 200
 
@@ -18,8 +34,18 @@ def test_latest_model_metrics():
 def test_customer_score_valid_customer():
     client = app.test_client()
 
+    scores = pd.read_csv(
+        SCORES_PATH,
+        dtype={"customer_id": str},
+    )
+
+    assert not scores.empty
+
+    # Select a customer that actually has a current score.
+    customer_id = scores.iloc[0]["customer_id"]
+
     response = client.get(
-        "/api/v1/customers/CUST00001/score"
+        f"/api/v1/customers/{customer_id}/score"
     )
 
     assert response.status_code == 200
