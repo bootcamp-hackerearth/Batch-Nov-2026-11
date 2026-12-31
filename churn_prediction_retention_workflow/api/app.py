@@ -309,48 +309,43 @@ def latest_model_metrics():
         }), 200
 
 
+
 @app.route("/api/v1/customers/<customer_id>/score", methods=["GET"])
 def get_customer_score(customer_id):
 
-    project_dir = Path(__file__).resolve().parents[1]
+    session = SessionLocal()
 
-    scores_path = (
-        project_dir / "scoring" / "weekly_customer_scores.csv"
-    )
+    try:
+        customer = (
+            session.query(ScoreModel)
+            .filter(
+                ScoreModel.customer_id == customer_id
+            )
+            .order_by(
+                ScoreModel.score_date.desc()
+            )
+            .first()
+        )
 
-    if not scores_path.exists():
+        if customer is None:
+            return jsonify({
+                "error": "Unknown or inactive customer"
+            }), 404
+
         return jsonify({
-            "error": "Customer scores not available"
-        }), 404
+            "churn_probability": float(
+                customer.churn_probability
+            ),
+            "reasons": [
+                customer.reason_1,
+                customer.reason_2,
+                customer.reason_3
+            ],
+            "score_date": customer.score_date.isoformat()
+        }), 200
 
-    scores = pd.read_csv(
-        scores_path,
-        dtype={"customer_id": str}
-    )
-
-    customer = scores[
-        scores["customer_id"] == customer_id
-    ]
-
-    if customer.empty:
-        return jsonify({
-            "error": "Unknown or inactive customer"
-        }), 404
-
-    record = customer.iloc[0]
-
-    return jsonify({
-        "churn_probability": float(
-            record["churn_probability"]
-        ),
-        "reasons": [
-            record["reason_1"],
-            record["reason_2"],
-            record["reason_3"]
-        ],
-        "score_date": record["score_date"]
-    }), 200
-
+    finally:
+        session.close()
 
 @app.route("/api/v1/campaigns", methods=["POST"])
 def create_campaign():

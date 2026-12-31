@@ -1,18 +1,8 @@
 
-from pathlib import Path
-
-import pandas as pd
-
 from churn_prediction_retention_workflow.api.app import app
 
-
-PROJECT_DIR = Path(__file__).resolve().parents[1]
-
-SCORES_PATH = (
-    PROJECT_DIR
-    / "scoring"
-    / "weekly_customer_scores.csv"
-)
+from database.connection import SessionLocal
+from database.score_model import ScoreModel
 
 
 def test_latest_model_metrics():
@@ -34,15 +24,21 @@ def test_latest_model_metrics():
 def test_customer_score_valid_customer():
     client = app.test_client()
 
-    scores = pd.read_csv(
-        SCORES_PATH,
-        dtype={"customer_id": str},
-    )
+    session = SessionLocal()
 
-    assert not scores.empty
+    try:
+        score = (
+            session.query(ScoreModel)
+            .order_by(ScoreModel.score_date.desc())
+            .first()
+        )
 
-    # Select a customer that actually has a current score.
-    customer_id = scores.iloc[0]["customer_id"]
+        assert score is not None
+
+        customer_id = score.customer_id
+
+    finally:
+        session.close()
 
     response = client.get(
         f"/api/v1/customers/{customer_id}/score"
@@ -56,6 +52,7 @@ def test_customer_score_valid_customer():
     assert "reasons" in data
     assert "score_date" in data
 
+    assert 0 <= data["churn_probability"] <= 1
     assert len(data["reasons"]) == 3
 
 
