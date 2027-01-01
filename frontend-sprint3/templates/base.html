@@ -16,7 +16,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
   <!-- Shared design system tokens & accessibility helpers -->
-  <link rel="stylesheet" href="../static/css/theme.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   <!-- Extend: add page-specific stylesheet links here -->
 </head>
 <body class="d-flex flex-column min-vh-100">
@@ -26,7 +26,7 @@
   <header class="app-header sticky-top">
     <nav class="navbar navbar-expand-lg py-2" aria-label="Primary navigation">
       <div class="container-xl">
-        <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold me-lg-4" href="base.html">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold me-lg-4" href="{{ url_for('dashboard') }}">
           <span class="brand-mark d-inline-flex align-items-center justify-content-center rounded-3" aria-hidden="true">
             <i class="bi bi-graph-up-arrow"></i>
           </span>
@@ -49,17 +49,17 @@
         <div class="collapse navbar-collapse" id="primaryNav">
           <ul class="navbar-nav nav-pill-group me-auto mb-2 mb-lg-0 gap-1">
             <li class="nav-item">
-              <a class="nav-link active" href="base.html" data-nav-path="/dashboard" aria-current="page">
+              <a class="nav-link active" href="base.html" data-nav-path="/base" aria-current="page">
                 <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Dashboard
               </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="models.html" data-nav-path="/models">
+              <a class="nav-link " href="models.html" data-nav-path="/models">
                 <i class="bi bi-cpu me-1" aria-hidden="true"></i>Models
               </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="training_runs.html" data-nav-path="training_runs">
+              <a class="nav-link" href="training_runs.html" data-nav-path="/training-runs">
                 <i class="bi bi-play-circle me-1" aria-hidden="true"></i>Training Runs
               </a>
             </li>
@@ -109,7 +109,7 @@
         </div>
         <div class="d-flex align-items-center gap-2">
           <!-- Extend: insert page-specific primary action button here -->
-          <a href="training-runs.html" class="btn btn-primary-token btn-sm d-inline-flex align-items-center gap-2 px-3">
+          <a href="{{ url_for('training_runs') }}" class="btn btn-primary-token btn-sm d-inline-flex align-items-center gap-2 px-3">
             <i class="bi bi-play-fill" aria-hidden="true"></i>
             <span>Trigger Run</span>
           </a>
@@ -287,7 +287,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 
   <!-- Shared UI helpers (theme toggle, active nav, toast helper) -->
-  <script src="../static/js/base.js"></script>
+  <script src="{{ url_for('static', filename='js/base.js') }}"></script>
   <!-- Extend: add page-specific script tags here -->
 </body>
 </html>
