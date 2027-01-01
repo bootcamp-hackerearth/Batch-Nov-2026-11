@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="RET-CP-05 Training Runs submission form with HTML5 validation.">
+  <title>Training Runs — RET-CP-05</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <link rel="stylesheet" href="../static/css/theme.css">
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="app-header sticky-top">
+    <nav class="navbar navbar-expand-lg py-2" aria-label="Primary navigation">
+      <div class="container-xl">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold me-lg-4" href="/dashboard">
+          <span class="brand-mark d-inline-flex align-items-center justify-content-center rounded-3" aria-hidden="true">
+            <i class="bi bi-graph-up-arrow"></i>
+          </span>
+          <span class="brand-title">RET-CP-05</span>
+          <span class="version-badge d-none d-sm-inline-flex align-items-center rounded-pill">Sprint 3 &middot; v1.0</span>
+        </a>
+
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#primaryNav"
+          aria-controls="primaryNav"
+          aria-expanded="false"
+          aria-label="Toggle navigation menu"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="primaryNav">
+          <ul class="navbar-nav nav-pill-group me-auto mb-2 mb-lg-0 gap-1">
+            <li class="nav-item">
+              <a class="nav-link" href="/dashboard" data-nav-path="/dashboard">
+                <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/models" data-nav-path="/models">
+                <i class="bi bi-cpu me-1" aria-hidden="true"></i>Models
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="/training-runs" data-nav-path="/training-runs" aria-current="page">
+                <i class="bi bi-play-circle me-1" aria-hidden="true"></i>Training Runs
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/campaigns" data-nav-path="/campaigns">
+                <i class="bi bi-megaphone me-1" aria-hidden="true"></i>Campaigns
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="/uplift" data-nav-path="/uplift">
+                <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Uplift Report
+              </a>
+            </li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <button
+              id="theme-toggle"
+              type="button"
+              class="btn btn-theme-toggle btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3"
+              aria-label="Switch to dark mode"
+              aria-pressed="false"
+            >
+              <i class="bi bi-moon-stars-fill theme-icon" id="theme-toggle-icon" aria-hidden="true"></i>
+              <span id="theme-toggle-label">Dark</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div class="toast-container position-fixed top-0 end-0 p-3 toast-region" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="main-content" class="flex-grow-1 py-4 py-lg-5" tabindex="-1">
+    <div class="container-xl">
+      <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+        <div>
+          <p class="page-eyebrow mb-1">Model Pipeline</p>
+          <h1 class="h3 fw-bold tracking-tight mb-1">Start Training Run</h1>
+          <p class="text-muted-token mb-0">
+            Configure and validate a new churn training job before queuing it to <code>POST /api/v1/training-runs</code>.
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <a href="/models" class="btn btn-outline-token btn-sm d-inline-flex align-items-center gap-2 px-3">
+            <i class="bi bi-cpu" aria-hidden="true"></i>
+            <span>View Models</span>
+          </a>
+        </div>
+      </div>
+
+      <article class="surface-card rounded-3">
+        <div class="card-header-token d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-3">
+          <h2 class="h6 fw-semibold mb-0">
+            <i class="bi bi-sliders me-2 text-primary-token" aria-hidden="true"></i>Run Configuration
+          </h2>
+          <span class="rule-chip rounded-pill">
+            <span class="rule-chip-key">R-04</span> Default Cutoff: 0.60
+          </span>
+        </div>
+
+        <div class="p-3 p-md-4">
+          <form id="trainingRunForm" novalidate>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="modelName" class="form-label fw-semibold">Model Name</label>
+                <input
+                  type="text"
+                  id="modelName"
+                  name="model_name"
+                  class="form-control"
+                  placeholder="lightgbm_v2"
+                  minlength="3"
+                  maxlength="40"
+                  pattern="[a-zA-Z0-9_-]+"
+                  required
+                >
+                <div class="form-text text-muted-token">Use 3–40 letters, numbers, underscores, or hyphens.</div>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label for="snapshotDate" class="form-label fw-semibold">Snapshot Date</label>
+                <input
+                  type="date"
+                  id="snapshotDate"
+                  name="snapshot_date"
+                  class="form-control"
+                  required
+                >
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label for="threshold" class="form-label fw-semibold">Decision Threshold</label>
+                <input
+                  type="number"
+                  id="threshold"
+                  name="threshold"
+                  class="form-control tabular-nums"
+                  value="0.60"
+                  min="0.10"
+                  max="0.95"
+                  step="0.01"
+                  required
+                >
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label for="testSplit" class="form-label fw-semibold">Test Split (%)</label>
+                <input
+                  type="number"
+                  id="testSplit"
+                  name="test_split"
+                  class="form-control tabular-nums"
+                  value="20"
+                  min="10"
+                  max="40"
+                  step="1"
+                  required
+                >
+              </div>
+
+              <div class="col-12">
+                <label for="runNotes" class="form-label fw-semibold">Run Notes</label>
+                <textarea
+                  id="runNotes"
+                  name="notes"
+                  class="form-control"
+                  rows="3"
+                  placeholder="Describe feature changes or hyperparameters"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
+              <button type="submit" class="btn btn-primary-token btn-sm d-inline-flex align-items-center gap-2 px-3 py-2">
+                <i class="bi bi-play-fill" aria-hidden="true"></i>
+                <span>Submit Run</span>
+              </button>
+              <button type="reset" class="btn btn-outline-token btn-sm px-3 py-2">Reset</button>
+            </div>
+
+            <div id="formError" class="alert alert-danger d-none mt-3 mb-0" role="alert"></div>
+            <div id="formSuccess" class="alert alert-success d-none mt-3 mb-0" role="status"></div>
+          </form>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="app-footer py-3 mt-auto">
+    <div class="container-xl d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small">
+      <div class="text-muted-token">
+        <strong class="text-primary-body">RET-CP-05</strong> &middot; v1.0 &middot; Churn Prediction &amp; Retention Workflows
+      </div>
+      <nav aria-label="Footer quick links" class="d-flex flex-wrap gap-3">
+        <a class="footer-link" href="/dashboard">Dashboard</a>
+        <a class="footer-link" href="/models">Models</a>
+        <a class="footer-link" href="/campaigns">Campaigns</a>
+        <a class="footer-link" href="/uplift">Uplift</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+  <script src="../static/js/base.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const form = document.getElementById("trainingRunForm");
+      const errorBox = document.getElementById("formError");
+      const successBox = document.getElementById("formSuccess");
+
+      function hideAlerts() {
+        errorBox.classList.add("d-none");
+        successBox.classList.add("d-none");
+        errorBox.textContent = "";
+        successBox.textContent = "";
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideAlerts();
+
+        if (!form.checkValidity()) {
+          errorBox.textContent = "Please fill in all required fields with valid values.";
+          errorBox.classList.remove("d-none");
+          form.reportValidity();
+          return;
+        }
+
+        const payload = {
+          model_name: document.getElementById("modelName").value.trim(),
+          snapshot_date: document.getElementById("snapshotDate").value,
+          threshold: parseFloat(document.getElementById("threshold").value),
+          test_split: parseInt(document.getElementById("testSplit").value, 10),
+          notes: document.getElementById("runNotes").value.trim()
+        };
+
+        try {
+          const response = await fetch("/api/v1/training-runs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.error || `HTTP ${response.status}`);
+          }
+          const msg = `Run #${data.id} queued for ${data.model_name} (Status: ${data.status}).`;
+          successBox.textContent = msg;
+          successBox.classList.remove("d-none");
+          if (window.RetApp) {
+            window.RetApp.showToast(msg, "success", "Training Run");
+          }
+          form.reset();
+        } catch (err) {
+          errorBox.textContent = `Could not reach backend API (${err.message}). Form input is valid.`;
+          errorBox.classList.remove("d-none");
+          if (window.RetApp) {
+            window.RetApp.showToast("API unavailable. Check Flask server.", "warning", "Offline");
+          }
+        }
+      });
+
+      form.addEventListener("reset", hideAlerts);
+    })();
+  </script>
+</body>
+</html>
