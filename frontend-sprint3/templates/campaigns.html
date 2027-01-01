@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campaigns — RET-CP-05</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/css/theme.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden-focusable">Skip to main content</a>
+
+  <nav class="navbar navbar-expand-lg border-bottom bg-body-tertiary">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="base.html">RET-CP-05</a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#mainNav"
+        aria-controls="mainNav"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav nav-pill-group me-auto mb-2 mb-lg-0 gap-1">
+          <li class="nav-item">
+            <a class="nav-link" href="base.html" data-nav-path="/dashboard">
+              <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Dashboard
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="models.html" data-nav-path="/models">
+              <i class="bi bi-cpu me-1" aria-hidden="true"></i>Models
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="training-runs.html" data-nav-path="/training-runs">
+              <i class="bi bi-play-circle me-1" aria-hidden="true"></i>Training Runs
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="campaigns.html" data-nav-path="/campaigns" aria-current="page">
+              <i class="bi bi-megaphone me-1" aria-hidden="true"></i>Campaigns
+            </a>
+          </li>
+          <li class="nav-item">
+              <a class="nav-link" href="uplift.html" data-nav-path="/uplift">
+                <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Uplift Report
+              </a>
+            </li>
+        </ul>
+        <button id="themeToggle" type="button" class="btn btn-outline-secondary btn-sm">
+          Dark Mode
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+        <h1 class="h3 mb-1">Retention Campaigns</h1>
+        <p class="text-muted mb-0">Create targeted retention campaigns and submit them to <code>POST /api/v1/campaigns</code>.</p>
+      </div>
+      <button id="refreshCampaignsBtn" type="button" class="btn btn-outline-primary">
+        Refresh Campaigns
+      </button>
+    </div>
+
+    <div id="campaignAlert" class="alert d-none" role="alert" aria-live="polite"></div>
+
+    <div class="d-flex flex-column flex-lg-row gap-4">
+      <div class="flex-grow-1" style="flex-basis: 42%;">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-semibold">New Campaign</div>
+          <div class="card-body">
+            <form id="campaignForm" novalidate>
+              <div class="mb-3">
+                <label for="campaignId" class="form-label">Campaign ID <span class="text-danger">*</span></label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="campaignId"
+                  name="campaign_id"
+                  placeholder="e.g., CMP005"
+                  required
+                  pattern="CMP[0-9]{3,}"
+                />
+                <div class="invalid-feedback">Use format CMP followed by at least 3 digits (e.g., CMP005).</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="campaignName" class="form-label">Campaign Name <span class="text-danger">*</span></label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="campaignName"
+                  name="name"
+                  placeholder="e.g., Gold Tier Winback Offer"
+                  required
+                  minlength="3"
+                  maxlength="80"
+                />
+                <div class="invalid-feedback">Enter a campaign name (3–80 characters).</div>
+              </div>
+
+              <div class="d-flex flex-column flex-sm-row gap-3 mb-3">
+                <div class="flex-fill">
+                  <label for="targetSegment" class="form-label">Target Segment <span class="text-danger">*</span></label>
+                  <select class="form-select" id="targetSegment" name="target_segment" required>
+                    <option value="">Select segment...</option>
+                    <option value="Gold">Gold</option>
+                    <option value="Platinum">Platinum</option>
+                    <option value="Silver">Silver</option>
+                    <option value="All At-Risk">All At-Risk</option>
+                  </select>
+                  <div class="invalid-feedback">Please choose a target segment.</div>
+                </div>
+
+                <div class="flex-fill">
+                  <label for="channel" class="form-label">Channel <span class="text-danger">*</span></label>
+                  <select class="form-select" id="channel" name="channel" required>
+                    <option value="">Select channel...</option>
+                    <option value="Email">Email</option>
+                    <option value="SMS">SMS</option>
+                    <option value="Push">Push Notification</option>
+                  </select>
+                  <div class="invalid-feedback">Please choose a channel.</div>
+                </div>
+              </div>
+
+              <div class="d-flex flex-column flex-sm-row gap-3 mb-3">
+                <div class="flex-fill">
+                  <label for="startDate" class="form-label">Start Date <span class="text-danger">*</span></label>
+                  <input type="date" class="form-control" id="startDate" name="start_date" required />
+                  <div class="invalid-feedback">Select a valid start date.</div>
+                </div>
+                <div class="flex-fill">
+                  <label for="minThreshold" class="form-label">Min Churn Score <span class="text-danger">*</span></label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    id="minThreshold"
+                    name="min_threshold"
+                    value="0.60"
+                    min="0.10"
+                    max="0.95"
+                    step="0.01"
+                    required
+                  />
+                  <div class="invalid-feedback">Enter a value between 0.10 and 0.95.</div>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="offerDetails" class="form-label">Offer Details</label>
+                <textarea
+                  class="form-control"
+                  id="offerDetails"
+                  name="offer_details"
+                  rows="3"
+                  maxlength="250"
+                  placeholder="Optional discount or retention message..."
+                ></textarea>
+              </div>
+
+              <div class="d-flex gap-2">
+                <button id="submitCampaignBtn" type="submit" class="btn btn-primary flex-grow-1">
+                  Create Campaign
+                </button>
+                <button type="reset" class="btn btn-outline-secondary">Reset</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-grow-1" style="flex-basis: 58%;">
+        <div class="card shadow-sm h-100">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Active &amp; Planned Campaigns</span>
+            <span id="campaignsCountBadge" class="badge text-bg-secondary">0 campaigns</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Segment</th>
+                  <th scope="col">Channel</th>
+                  <th scope="col">Start Date</th>
+                  <th scope="col">Min Score</th>
+                </tr>
+              </thead>
+              <tbody id="campaignsTableBody">
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-4">No campaigns created yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-top py-3 mt-5 text-center text-muted small">
+    <div class="container">RET-CP-05 Customer Churn Prediction &amp; Retention Workflow</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/base.js"></script>
+  <script>
+    const THEME_KEY = "ret_cp_05_theme";
+    const themeToggle = document.getElementById("themeToggle");
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-bs-theme", theme);
+      themeToggle.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    document.querySelectorAll(".nav-pill-group .nav-link").forEach((link) => {
+      const isCampaigns = link.getAttribute("href")?.includes("campaigns");
+      link.classList.toggle("active", isCampaigns);
+      if (isCampaigns) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+
+    const form = document.getElementById("campaignForm");
+    const alertEl = document.getElementById("campaignAlert");
+    const submitBtn = document.getElementById("submitCampaignBtn");
+    const refreshBtn = document.getElementById("refreshCampaignsBtn");
+    const tableBody = document.getElementById("campaignsTableBody");
+    const countBadge = document.getElementById("campaignsCountBadge");
+
+    function showAlert(message, type) {
+      alertEl.className = `alert alert-${type}`;
+      alertEl.textContent = message;
+    }
+
+    function renderCampaigns(campaigns) {
+      countBadge.textContent = `${campaigns.length} ${campaigns.length === 1 ? "campaign" : "campaigns"}`;
+      if (!campaigns.length) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">No campaigns created yet.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = campaigns
+        .map(
+          (c) => `
+          <tr>
+            <td class="fw-semibold">${c.campaign_id ?? "—"}</td>
+            <td>${c.name ?? "—"}</td>
+            <td>${c.target_segment ?? "—"}</td>
+            <td>${c.channel ?? "—"}</td>
+            <td>${c.start_date ?? "—"}</td>
+            <td>${c.min_threshold != null ? Number(c.min_threshold).toFixed(2) : "—"}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    async function loadCampaigns() {
+      try {
+        const res = await fetch("/api/v1/campaigns", { headers: { Accept: "application/json" } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        renderCampaigns(Array.isArray(data) ? data : []);
+      } catch (err) {
+        showAlert(`Could not load campaigns (${err.message}).`, "warning");
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.checkValidity()) {
+        form.classList.add("was-validated");
+        showAlert("Please fix the highlighted fields before submitting.", "danger");
+        return;
+      }
+
+      const payload = {
+        campaign_id: document.getElementById("campaignId").value.trim(),
+        name: document.getElementById("campaignName").value.trim(),
+        target_segment: document.getElementById("targetSegment").value,
+        channel: document.getElementById("channel").value,
+        start_date: document.getElementById("startDate").value,
+        min_threshold: parseFloat(document.getElementById("minThreshold").value),
+        offer_details: document.getElementById("offerDetails").value.trim()
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      try {
+        const res = await fetch("/api/v1/campaigns", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `HTTP ${res.status}`);
+        }
+        const created = await res.json();
+        showAlert(`Campaign ${created.campaign_id} (${created.name}) created successfully.`, "success");
+        form.reset();
+        form.classList.remove("was-validated");
+        document.getElementById("minThreshold").value = "0.60";
+        await loadCampaigns();
+      } catch (err) {
+        showAlert(`API unavailable or request failed (${err.message}).`, "warning");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Create Campaign";
+      }
+    });
+
+    refreshBtn.addEventListener("click", loadCampaigns);
+    document.addEventListener("DOMContentLoaded", loadCampaigns);
+  </script>
+</body>
+</html>
